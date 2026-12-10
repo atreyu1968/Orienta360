@@ -11,6 +11,9 @@ CODE="AUX-DIV-3B"
 # Recorte: excluye escudo/folio superior y bloque de firma y verificación inferior.
 W,H=1024,1449
 CROP=(200,250,915,1080)
+# Huella del original público 2026-27 descargado en la ejecución 48674859806.
+# Los cambios de plantilla requieren una nueva comprobación de coordenadas.
+APPROVED_SOURCE_SHA256="cae63d6b961b65a073b5ac796a286d0ceb4577d5f2512e0429496d1e22b96ae4"
 def load_original(root):
     copies=versions(root,"DIV-3B")
     if not copies:
@@ -19,6 +22,8 @@ def load_original(root):
     data=Path(path).read_bytes()
     if sha256(data).hexdigest()!=meta["sha256"]:
         raise ValueError("Original alterado.")
+    if meta["sha256"]!=APPROVED_SOURCE_SHA256:
+        raise ValueError("Versión del original no cotejada. Requiere revisión de coordenadas antes de exportar.")
     return data,meta["sha256"]
 def values(report):
     if report["codigo"]!=CODE or report["estado"]!="revisado":
@@ -94,18 +99,19 @@ def render(data,digest,report):
         c.setFillColorRGB(0,.15,.4)
         c.setFont("Helvetica-Bold",size)
         c.drawString(*xy(x,y),text)
-    fill(282,330,268,f["Tutor/a (ficticio)"])
-    fill(254,345,270,p["nombre"]+" "+p["apellidos"])
-    fill(588,345,34,p["grupo"],7)
-    fill(647,345,50,str(p["nivel"])+".º",7)
-    fill(346,359,68,"2026-2027",6)
+    fill(282,333,274,f["Tutor/a (ficticio)"],7)
+    fill(254,348,273,p["nombre"]+" "+p["apellidos"],7)
+    fill(588,348,35,p["grupo"],7)
+    fill(647,348,49,str(p["nivel"])+".º",7)
+    fill(346,362,69,"2026-2027",6)
     for k,x in zip(COMPETENCIAS,(243,322,406,488,579,674,764,855)):
         c.setFont("Helvetica-Bold",9)
         c.drawCentredString(*xy(x,508),f[k])
-    c.setLineWidth(1)
-    x,y=xy(214,616 if decision=="Primer año" else 646)
-    c.line(x,y-2,x+3,y+1)
-    c.line(x,y+1,x+5,y-3)
+    # Casilla de seis píxeles de ancho en la captura de referencia.
+    # Cuadrado interior, sin tocar el texto ni modificar la otra opción.
+    x,y=xy(217,616 if decision=="Primer año" else 646)
+    c.setFillColorRGB(0,.15,.4)
+    c.rect(x-1.6*sx,y-1.6*sy,3.2*sx,3.2*sy,stroke=0,fill=1)
     c.setFillColorRGB(.65,.12,.12)
     c.setFont("Helvetica-Bold",10)
     c.drawCentredString(pw/2,ph-690,"COPIA DE TRABAJO - NO FIRMAR NI TRAMITAR")
