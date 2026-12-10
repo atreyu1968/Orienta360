@@ -58,6 +58,13 @@ class AgendaTests(unittest.TestCase):
         follow_up(self.db,1,iid,"2026-11-12","Cierre",True)
         review_measure(self.db,1,mid,"2026-11-12","descartada","Pendiente de valorar","Motivo")
         self.assertEqual(worklist(self.db,1),[])
+    def test_reschedule_derived_review(self):
+        iid=new_action(self.db,1,1,"2026-10-12","Entrevista alumnado","Objetivo",review="2026-11-12")
+        follow_up(self.db,1,iid,"2026-11-12","Seguimiento",next_review="2026-12-01")
+        self.assertEqual(worklist(self.db,1,"2026-11-12"),[])
+        self.assertEqual(worklist(self.db,1)[0][0],"2026-12-01")
+        follow_up(self.db,1,iid,"2026-12-01","Seguimiento",next_review="")
+        self.assertEqual(worklist(self.db,1),[])
     def test_inbox(self):
         sid=new_request(self.db,1,1,"2026-10-12","Tutoría","Motivo")
         rid=new_report(self.db,1,1,"2026-10-12","ORI-14",{k:"" for k in fields("ORI-14")})
