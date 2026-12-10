@@ -13,10 +13,10 @@ class ReportTests(unittest.TestCase):
     def completed(self,code):
         return {k:"Texto ficticio de ejemplo: áéíóú ñ. & < >" for k in fields(code)}
     def test_templates(self):
-        self.assertEqual(len(TEMPLATES),8)
+        self.assertEqual(len(TEMPLATES),9)
         for code in TEMPLATES:
             self.create(code)
-        self.assertEqual(len(listing(self.db,1)),8)
+        self.assertEqual(len(listing(self.db,1)),9)
     def test_official_blocked(self):
         with self.assertRaises(ValueError):
             fields("DIV-3B")
