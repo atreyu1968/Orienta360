@@ -71,7 +71,7 @@ class MigrationTests(unittest.TestCase):
                 db=open_checked(path,secret)
                 try:
                     with db:
-                        for table in ("solicitud_eventos","solicitudes","representantes","adjuntos"):
+                        for table in ("informes_demo","solicitud_eventos","solicitudes","representantes","adjuntos"):
                             db.execute("DROP TABLE "+table)
                         db.execute("DROP TABLE seguimientos")
                         db.execute("DROP TABLE actuaciones_detalle")
@@ -87,7 +87,7 @@ class MigrationTests(unittest.TestCase):
             with exclusive(path):
                 db=open_checked(path,secret)
                 try:
-                    self.assertEqual(db.execute("SELECT version FROM demo_meta").fetchone()[0],3)
+                    self.assertEqual(db.execute("SELECT version FROM demo_meta").fetchone()[0],4)
                     self.assertEqual(db.execute("SELECT cial FROM alumnado").fetchone()[0],"Z00Z00001Z")
                     iid=new_action(db,1,1,"2026-10-12","Entrevista alumnado","Objetivo ficticio")
                     self.assertEqual(detail(db,1,iid)[0][3],"Objetivo ficticio")
