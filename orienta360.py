@@ -1,7 +1,8 @@
-"""Orienta360 0.1: catálogo de demostración. No recoge datos personales."""
+"""Orienta360 0.4: demostración con datos exclusivamente ficticios."""
 import tkinter as tk
 from tkinter import ttk, messagebox
 import webbrowser
+from academic_ui import mount
 
 from catalogo import CATALOG as RECORDS
 
@@ -15,7 +16,7 @@ def filtered(query, category):
 
 def main():
     root = tk.Tk()
-    root.title("Orienta360 | Biblioteca documental")
+    root.title("Orienta360 | Escritorio de demostración")
     root.geometry("1000x660")
     root.minsize(720, 500)
     style = ttk.Style(root)
@@ -24,10 +25,15 @@ def main():
     header.pack(fill="x")
     tk.Label(header, text="Orienta360", font=("Segoe UI", 24, "bold"),
              fg="white", bg="#24496c").pack(anchor="w")
-    tk.Label(header, text="Biblioteca documental · Canarias · Escritorio 0.2",
+    tk.Label(header, text="Canarias · Escritorio 0.4",
              font=("Segoe UI", 11), fg="white", bg="#24496c").pack(anchor="w")
-    area = ttk.Frame(root, padding=18)
-    area.pack(fill="both", expand=True)
+    tabs = ttk.Notebook(root)
+    tabs.pack(fill="both", expand=True)
+    academic = ttk.Frame(tabs)
+    area = ttk.Frame(tabs, padding=18)
+    tabs.add(academic, text="Cursos y alumnado (demo)")
+    tabs.add(area, text="Biblioteca documental")
+    mount(academic)
     ttk.Label(area, text="Demostración sin datos personales. Originales pendientes de revisión.",
               wraplength=670).pack(anchor="w", pady=(0, 12))
     filters = ttk.Frame(area)
