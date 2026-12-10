@@ -1,4 +1,4 @@
-"""Orienta360 0.21: demostración con datos exclusivamente ficticios."""
+"""Orienta360 0.22: demostración con datos exclusivamente ficticios."""
 import tkinter as tk
 from tkinter import ttk, messagebox
 import webbrowser
@@ -9,6 +9,7 @@ from configuracion_ui import mount_centre
 from agenda_ui import mount as mount_agenda
 from curriculo_fp_ui import mount as mount_curriculum
 from neae_ui import mount as mount_neae
+from protocolos_ui import mount as mount_protocolos
 from institucional_ui import mount as mount_institutional
 from permisos import restricted,audit_rows
 from contextlib import nullcontext
@@ -51,7 +52,7 @@ def desktop(db,idle_seconds,session):
     header.pack(fill="x")
     tk.Label(header, text="Orienta360", font=("Segoe UI", 24, "bold"),
              fg="white", bg="#24496c").pack(anchor="w")
-    tk.Label(header, text=("Canarias · Escritorio 0.21 · DEMO CIFRADA" if db is not None else "Canarias · Escritorio 0.21 · DEMO TEMPORAL"),
+    tk.Label(header, text=("Canarias · Escritorio 0.22 · DEMO CIFRADA" if db is not None else "Canarias · Escritorio 0.22 · DEMO TEMPORAL"),
              font=("Segoe UI", 11), fg="white", bg="#24496c").pack(anchor="w")
     if session is not None:
         tk.Label(header,text=f"Usuario: {session.login} | {session.role}",fg="white",bg="#24496c").pack(anchor="w")
@@ -86,6 +87,7 @@ def desktop(db,idle_seconds,session):
             mount_centre(tabs,academic_db)
         mount_agenda(tabs,academic_db)
         mount_neae(tabs,academic_db)
+        mount_protocolos(tabs,academic_db)
         mount_institutional(tabs,academic_db)
         mount_curriculum(tabs)
     ttk.Label(area, text="Demostración sin datos personales. Originales pendientes de revisión.",
