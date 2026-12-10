@@ -1,0 +1,33 @@
+name: Auditoría del anexo público 3B
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/original-3b.yml"
+      - "auditoria_original_3b.py"
+      - "anexo_visual.py"
+permissions:
+  contents: read
+jobs:
+  public-pdf:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          architecture: x64
+      - name: Dependencias
+        run: python -m pip install --only-binary=:all: -r requirements.txt
+      - name: Descargar documento público y generar ejemplos
+        run: python auditoria_original_3b.py --confirmar-descarga-publica --salida auditoria-original-3b
+      - name: Guardar diagnóstico y ejemplos ficticios
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Orienta360-3B-auditoria-publica
+          path: auditoria-original-3b/
+          if-no-files-found: warn
+          retention-days: 7
