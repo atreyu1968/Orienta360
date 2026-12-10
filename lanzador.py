@@ -8,7 +8,7 @@ from pathlib import Path
 from demo_cifrada import default_path
 from secure_demo import exclusive,create,open_checked
 from autenticacion import (has_users,bootstrap,authenticate,require,logout,users,
-                           add_user,set_active,change_password,ROLES)
+                           add_user,set_active,change_password,login_name,secret_check,ROLES)
 from mantenimiento import maintenance
 
 class Cancelled(Exception): pass
@@ -72,7 +72,7 @@ def manage(root,db,session):
     import time
     last=[time.monotonic()]
     for pattern in ("<KeyPress>","<ButtonPress>","<Motion>","<MouseWheel>"):
-        win.bind(pattern,lambda e:last.__setitem__(0,time.monotonic()),add="+")
+        root.bind_all(pattern,lambda e:last.__setitem__(0,time.monotonic()),add="+")
     def check():
         if time.monotonic()-last[0]>=300: win.destroy()
         else: win.after(1000,check)
@@ -90,13 +90,18 @@ def run_action(root,action,path):
         messagebox.showinfo("Operación completada","Nueva copia cifrada validada. No se ha sobrescrito ningún archivo.",parent=root)
         return
     if action=="crear":
-        secret=repeated(root,"Frase de paso del almacén (mínimo 16 caracteres)")
+        secret=repeated(root,"Frase de paso del almacén (16–256 caracteres)")
+        secret_check(secret)
+        if "\\x00" in secret: raise ValueError("Frase no válida.")
+        name=login_name(ask(root,"Administrador inicial","Nombre de usuario de prueba"))
+        individual=repeated(root,"Frase de paso individual (16–256 caracteres)")
+        secret_check(individual)
         path.parent.mkdir(parents=True,exist_ok=True)
         with exclusive(path):
             create(path,secret)
             db=open_checked(path,secret)
             try:
-                bootstrap(db,ask(root,"Administrador inicial","Nombre de usuario de prueba"),repeated(root,"Frase de paso individual (16–256 caracteres)"))
+                bootstrap(db,name,individual)
             finally: db.close()
         messagebox.showinfo("Almacén creado","Almacén y cuenta inicial creados. Abra Usuarios para dar de alta al orientador.",parent=root)
         return
