@@ -42,9 +42,9 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: Orienta360-0.29-DEMO-x64
+          name: Orienta360-0.30-DEMO-x64
           path: |
-            release/Orienta360-0.29-DEMO-x64-Setup.exe
+            release/Orienta360-0.30-DEMO-x64-Setup.exe
             release/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
