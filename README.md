@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.18 — guías de documentación psicopedagógica
+## Estado: 0.19 — consejos orientadores y actas auxiliares
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -271,3 +271,11 @@ En Expediente → Informes internos → Anexo auxiliar se añaden cuatro guías:
 La actualización exige seleccionar un informe de demostración revisado del mismo alumno, de fecha no posterior, con propuesta, dictamen o actualización. Conserva ID, fecha, revisión del anterior e ID del inicial; no modifica el documento anterior. No admite PIP ni borrador como origen. Se conserva el esquema 10 y la auditoría de informes. Los documentos se exportan solo tras revisión a PDF/DOCX/ODT con rótulo no oficial. No se asignan números oficiales de EOEP, diagnósticos, firmas, visados, modalidad de escolarización ni plazos automáticos. No se ha implementado el acta de información a la familia como documento independiente, ni copia de originales firmados ni tramitación.
 
 Pruebas: python -m unittest -v test_psicopedagogia_aux (8 casos programados). Queda pendiente ejecutar todas las pruebas, comprobar la interfaz Windows, validar normativamente las plantillas completas y garantizar la seguridad. No tratar datos reales.
+
+
+## Fase 0.19
+Seis asistentes nuevos en Expediente → Informes internos → Anexo auxiliar:
+- Consejo orientador 2.º ESO, 3.º ESO exclusivamente para propuesta CFGB, y final de etapa o escolarización. Referencia: Orden de 31/05/2023, art. 21, anexos 5 y 6 (BOC 110, 08/06/2023), https://www.gobiernodecanarias.org/boc/2023/110/001.html . Se cotejaron visualmente las cuatro páginas de los anexos. Se recupera fecha de nacimiento si consta; los campos de intereses, itinerarios, finalidad y valoración se cumplimentan manualmente. El nivel 2/3 se comprueba; la elegibilidad y el final efectivo de escolarización requieren verificación profesional. Puede reutilizarse una valoración de la misma matrícula previa o coetánea; no selecciona itinerarios.
+- Acta de información a la familia, basada en art. 32 y anexo III de Orden 01/09/2010. Vinculación obligatoria a informe psicopedagógico de demostración revisado del mismo alumno y fecha no posterior. Fecha y hora, asistentes, información comunicada, posición familiar, discrepancias y trámites pendientes. No acredita firma, entrega, conformidad ni autorización. El flujo de demo requiere informe revisado como origen, no representa todo el orden de tramitación oficial.
+- Referentes curriculares ESO IX.C y PDC IX.D, instrucciones EOEP 2026-2027. Se cotejaron los folios 46–49 del original. Se puede recuperar expresamente el último registro por materia de la misma matrícula hasta la fecha del documento, con IDs y fechas. No convierte el texto en una matriz oficial ni infiere nivel de competencia. La selección manual del último nivel adecuado es independiente de PA/AD/MA/EX. La comprobación de matrícula PDC y aplicabilidad de cada materia queda a cargo del profesional.
+- Exportación PDF, DOCX y ODT, advertencia de modelo auxiliar no oficial, borradores y auditoría existente. Se mantiene esquema 10. Ocho pruebas nuevas: python -m unittest -v test_orientacion_aux. Sin validación integral ni reproducción exacta de formularios. Solo datos ficticios. Próxima prioridad: catálogo curricular FP y resolución de incidencias de CI.
