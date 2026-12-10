@@ -32,9 +32,11 @@ from asistencia import install as install_asistencia, TABLES as ATTENDANCE_TABLE
 
 from vocacion import install as install_vocacion, TABLES as GUIDANCE_TABLES
 
-VERSION=14
+from tutoria import install as install_tutoria, TABLES as TUTOR_TABLES
+
+VERSION=15
 BASE_TABLES=("cursos_academicos","ensenanzas","grupos","alumnado","matriculas","intervenciones")
-TABLES=BASE_TABLES+NEW_TABLES+REQUEST_TABLES+REPORT_TABLES+CONFIG_TABLES+DIVERSITY_TABLES+AGENDA_TABLES+INSTITUTIONAL_TABLES+AUTH_TABLES+NEAE_TABLES+PROTOCOL_TABLES+ATTENDANCE_TABLES+GUIDANCE_TABLES
+TABLES=BASE_TABLES+NEW_TABLES+REQUEST_TABLES+REPORT_TABLES+CONFIG_TABLES+DIVERSITY_TABLES+AGENDA_TABLES+INSTITUTIONAL_TABLES+AUTH_TABLES+NEAE_TABLES+PROTOCOL_TABLES+ATTENDANCE_TABLES+GUIDANCE_TABLES+TUTOR_TABLES
 
 @contextmanager
 def exclusive(path):
@@ -65,10 +67,10 @@ def audit_tables(db,tables):
 
 def validate(db,allow_legacy=False):
     meta=db.execute("SELECT version,purpose FROM demo_meta").fetchall()
-    if meta!=[(VERSION,"ORIENTA360_DEMO")] and not (allow_legacy and meta in ([(1,"ORIENTA360_DEMO")],[(2,"ORIENTA360_DEMO")],[(3,"ORIENTA360_DEMO")],[(4,"ORIENTA360_DEMO")],[(5,"ORIENTA360_DEMO")],[(6,"ORIENTA360_DEMO")],[(7,"ORIENTA360_DEMO")],[(8,"ORIENTA360_DEMO")],[(9,"ORIENTA360_DEMO")],[(10,"ORIENTA360_DEMO")],[(11,"ORIENTA360_DEMO")],[(12,"ORIENTA360_DEMO")],[(13,"ORIENTA360_DEMO")])):
+    if meta!=[(VERSION,"ORIENTA360_DEMO")] and not (allow_legacy and meta in ([(1,"ORIENTA360_DEMO")],[(2,"ORIENTA360_DEMO")],[(3,"ORIENTA360_DEMO")],[(4,"ORIENTA360_DEMO")],[(5,"ORIENTA360_DEMO")],[(6,"ORIENTA360_DEMO")],[(7,"ORIENTA360_DEMO")],[(8,"ORIENTA360_DEMO")],[(9,"ORIENTA360_DEMO")],[(10,"ORIENTA360_DEMO")],[(11,"ORIENTA360_DEMO")],[(12,"ORIENTA360_DEMO")],[(13,"ORIENTA360_DEMO")],[(14,"ORIENTA360_DEMO")])):
         raise ValueError("No es un almacén de demostración compatible.")
     version=meta[0][0]
-    required=BASE_TABLES+(NEW_TABLES if version>=2 else ())+(REQUEST_TABLES if version>=3 else ())+(REPORT_TABLES if version>=4 else ())+(CONFIG_TABLES if version>=5 else ())+(DIVERSITY_TABLES if version>=6 else ())+(AGENDA_TABLES if version>=7 else ())+(INSTITUTIONAL_TABLES if version>=8 else ())+(AUTH_TABLES if version>=9 else ())+(PERMISSION_TABLES if version>=10 else ())+(NEAE_TABLES if version>=11 else ())+(PROTOCOL_TABLES if version>=12 else ())+(ATTENDANCE_TABLES if version>=13 else ())+(GUIDANCE_TABLES if version>=14 else ())
+    required=BASE_TABLES+(NEW_TABLES if version>=2 else ())+(REQUEST_TABLES if version>=3 else ())+(REPORT_TABLES if version>=4 else ())+(CONFIG_TABLES if version>=5 else ())+(DIVERSITY_TABLES if version>=6 else ())+(AGENDA_TABLES if version>=7 else ())+(INSTITUTIONAL_TABLES if version>=8 else ())+(AUTH_TABLES if version>=9 else ())+(PERMISSION_TABLES if version>=10 else ())+(NEAE_TABLES if version>=11 else ())+(PROTOCOL_TABLES if version>=12 else ())+(ATTENDANCE_TABLES if version>=13 else ())+(GUIDANCE_TABLES if version>=14 else ())+(TUTOR_TABLES if version>=15 else ())
     for table in required:
         if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
             raise ValueError("Esquema incompleto.")
@@ -131,11 +133,15 @@ def migrate(db):
             install_asistencia(db)
             audit_tables(db,ATTENDANCE_TABLES)
             db.execute("INSERT INTO audit_demo(evento) VALUES ('MIGRACION_V13')")
-        install_vocacion(db)
-        audit_tables(db,GUIDANCE_TABLES)
+        if previous<14:
+            install_vocacion(db)
+            audit_tables(db,GUIDANCE_TABLES)
+            db.execute("INSERT INTO audit_demo(evento) VALUES ('MIGRACION_V14')")
+        install_tutoria(db)
+        audit_tables(db,TUTOR_TABLES)
         install_triggers(db)
         db.execute("UPDATE demo_meta SET version=?",(VERSION,))
-        db.execute("INSERT INTO audit_demo(evento) VALUES ('MIGRACION_V14')")
+        db.execute("INSERT INTO audit_demo(evento) VALUES ('MIGRACION_V15')")
         validate(db)
 
 def open_checked(path,password,upgrade=True):
