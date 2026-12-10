@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.20 — catálogo curricular inicial de FP y medidas por RA/CE
+## Estado: 0.21 — censo NEAE y seguimiento reservado
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -287,3 +287,12 @@ Seis asistentes nuevos en Expediente → Informes internos → Anexo auxiliar:
 - La referencia estructurada se valida dentro de la transacción y guarda los códigos, nombre del módulo, versión y URL de procedencia en el campo referencia existente. No se modifica la estructura de la base ni el esquema 10. Los registros de texto previos siguen disponibles, diferenciados como referencias manuales sin cotejo automático. No se pueden mezclar ambas modalidades ni introducir una referencia estructurada como texto libre.
 - Para ampliar el catálogo, añadir nuevas familias/ciclos/módulos al diccionario de curriculo_fp.py con sus códigos, nivel, versión, fuente, RA y CE contrastados. Es un catálogo integrado en código, no una importación general de currículos. Las referencias previas mantienen los datos guardados; no se recalculan automáticamente al cambiar la versión. No altera los RA ni CE, no calcula calificaciones y no autoriza medidas educativas.
 - Pruebas: python -m unittest -v test_curriculo_fp (9 casos programados). Pendiente ejecutar batería completa, validar interfaz Windows y confirmar vigencia autonómica del catálogo. Solo datos ficticios. Próxima fase: ampliar catálogo y generar informes de adaptación/FEOE a partir de medidas.
+
+
+## Fase 0.21: censo auxiliar NEAE
+Se reorienta el proyecto hacia las funciones propias del Departamento de Orientación. El catálogo curricular FP queda como consulta complementaria y no se amplía como gestor docente.
+
+Nueva pestaña Censo NEAE (orientador, no administrador técnico): registro único por alumno y curso, con filtros por CIAL/nombre, estado y curso, necesidades educativas y respuesta, responsable, fuente documental y fecha/fundamento de revisión. Estados operativos: pendiente de documentación, seguimiento y cerrado. No constituyen clasificación oficial NEAE. No se asignan diagnósticos ni se presume que un borrador o una referencia interna acrediten NEAE. La fuente de prueba puede ser un PIP/informe revisado interno o referencia externa ficticia DEMO-. No se importan documentos reales. Se conserva historial de cambios, incluyendo valores anteriores. Se accede al expediente y se consultan las medidas del mismo alumno y curso; no se presume que todas deriven del informe seleccionado.
+Las fechas se fijan manualmente según procedimiento aplicable, con fundamento obligatorio para una revisión programada. La Orden de 1/09/2010 y las instrucciones EOEP 2026-2027 son referencias a contrastar, no un algoritmo de plazos. Revisiones pendientes aparecen en la agenda por curso, con asunto genérico, y desaparecen al cerrar o cambian al reprogramar. No hay sincronización oficial, exportación masiva del censo, traslado automático de expedientes entre cursos ni aviso externo. Censo auxiliar, distinto del censo oficial de la Consejería y del anexo IV de recuento de informes EOEP.
+Esquema 11, migración desde esquemas 1–10 y auditoría de tablas y consulta individual. Hacer copia cifrada previa. Acceso SQL limitado al orientador en el modo persistente; no constituye control de acceso certificado. Pruebas: python -m unittest -v test_neae (8 casos programados). Validación integral pendiente. Solo datos ficticios.
+Siguiente prioridad: registro reservado de protocolos educativos, con fuentes vigentes, control de plazos y acceso restringido, sin evaluación automática de riesgo.
