@@ -18,9 +18,11 @@ from diversidad import install as install_diversidad, TABLES as DIVERSITY_TABLES
 
 from agenda import install as install_agenda, TABLES as AGENDA_TABLES
 
-VERSION=7
+from institucional import install as install_institutional, TABLES as INSTITUTIONAL_TABLES
+
+VERSION=8
 BASE_TABLES=("cursos_academicos","ensenanzas","grupos","alumnado","matriculas","intervenciones")
-TABLES=BASE_TABLES+NEW_TABLES+REQUEST_TABLES+REPORT_TABLES+CONFIG_TABLES+DIVERSITY_TABLES+AGENDA_TABLES
+TABLES=BASE_TABLES+NEW_TABLES+REQUEST_TABLES+REPORT_TABLES+CONFIG_TABLES+DIVERSITY_TABLES+AGENDA_TABLES+INSTITUTIONAL_TABLES
 
 @contextmanager
 def exclusive(path):
@@ -51,10 +53,10 @@ def audit_tables(db,tables):
 
 def validate(db,allow_legacy=False):
     meta=db.execute("SELECT version,purpose FROM demo_meta").fetchall()
-    if meta!=[(VERSION,"ORIENTA360_DEMO")] and not (allow_legacy and meta in ([(1,"ORIENTA360_DEMO")],[(2,"ORIENTA360_DEMO")],[(3,"ORIENTA360_DEMO")],[(4,"ORIENTA360_DEMO")],[(5,"ORIENTA360_DEMO")],[(6,"ORIENTA360_DEMO")])):
+    if meta!=[(VERSION,"ORIENTA360_DEMO")] and not (allow_legacy and meta in ([(1,"ORIENTA360_DEMO")],[(2,"ORIENTA360_DEMO")],[(3,"ORIENTA360_DEMO")],[(4,"ORIENTA360_DEMO")],[(5,"ORIENTA360_DEMO")],[(6,"ORIENTA360_DEMO")],[(7,"ORIENTA360_DEMO")])):
         raise ValueError("No es un almacén de demostración compatible.")
     version=meta[0][0]
-    required=BASE_TABLES+(NEW_TABLES if version>=2 else ())+(REQUEST_TABLES if version>=3 else ())+(REPORT_TABLES if version>=4 else ())+(CONFIG_TABLES if version>=5 else ())+(DIVERSITY_TABLES if version>=6 else ())+(AGENDA_TABLES if version>=7 else ())
+    required=BASE_TABLES+(NEW_TABLES if version>=2 else ())+(REQUEST_TABLES if version>=3 else ())+(REPORT_TABLES if version>=4 else ())+(CONFIG_TABLES if version>=5 else ())+(DIVERSITY_TABLES if version>=6 else ())+(AGENDA_TABLES if version>=7 else ())+(INSTITUTIONAL_TABLES if version>=8 else ())
     for table in required:
         if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
             raise ValueError("Esquema incompleto.")
@@ -90,10 +92,14 @@ def migrate(db):
             install_diversidad(db)
             audit_tables(db,DIVERSITY_TABLES)
             db.execute("INSERT INTO audit_demo(evento) VALUES ('MIGRACION_V6')")
-        install_agenda(db)
-        audit_tables(db,AGENDA_TABLES)
+        if previous<7:
+            install_agenda(db)
+            audit_tables(db,AGENDA_TABLES)
+            db.execute("INSERT INTO audit_demo(evento) VALUES ('MIGRACION_V7')")
+        install_institutional(db)
+        audit_tables(db,INSTITUTIONAL_TABLES)
         db.execute("UPDATE demo_meta SET version=?",(VERSION,))
-        db.execute("INSERT INTO audit_demo(evento) VALUES ('MIGRACION_V7')")
+        db.execute("INSERT INTO audit_demo(evento) VALUES ('MIGRACION_V8')")
         validate(db)
 
 def open_checked(path,password,upgrade=True):
