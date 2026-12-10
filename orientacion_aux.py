@@ -62,8 +62,6 @@ def context(db,aid,course,mid,day,code,competency_id=None,previous_id=None,reuse
         raise ValueError("Referencia de anexos IX del curso 2026-2027.")
     values={}
     provenance={}
-    if code==CO3:
-        values["Itinerario acordado por equipo docente"]="CFGB"
     if competency_id is not None:
         if code not in CO:
             raise ValueError("PA/AD/MA/EX no equivale al último nivel curricular adecuado.")
