@@ -112,6 +112,9 @@ def render(report,fmt):
             doc.add_paragraph(value)
         doc.sections[0].footer.paragraphs[0].text="Orienta360 | DEMOSTRACIÓN · NO OFICIAL"
         doc.save(out)
+    elif fmt=="odt":
+        from odt_export import make_odt
+        return make_odt(title,warning,sections(report))
     else:
         raise ValueError("Formato no disponible.")
     return out.getvalue()
