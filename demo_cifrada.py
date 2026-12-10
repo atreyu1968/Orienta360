@@ -1,0 +1,57 @@
+"""Lanzador de almacenes de demostración cifrados. No admite expedientes reales."""
+import argparse
+import getpass
+import os
+from pathlib import Path
+from secure_demo import exclusive, create, open_checked, event, copy_checked
+
+def default_path():
+    root=Path(os.environ.get("LOCALAPPDATA",Path.home()/".local"/"share"))
+    return root/"Orienta360"/"demo"/"orienta-demo.db"
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command",choices=["crear","abrir","copia","restaurar"])
+    parser.add_argument("--archivo",type=Path,default=default_path())
+    parser.add_argument("--destino",type=Path)
+    args=parser.parse_args()
+    path=args.archivo.expanduser().resolve()
+    print("DEMO CIFRADA: exclusivamente datos ficticios. No utilizar expedientes reales.")
+    if args.command in ("copia","restaurar") and not args.destino:
+        parser.error("Indique --destino. Nunca se sobrescribe un archivo existente.")
+    secret=getpass.getpass("Frase de paso (mínimo 16 caracteres): ")
+    try:
+        if args.command=="crear":
+            if secret!=getpass.getpass("Repita la frase de paso: "):
+                raise ValueError("Las frases no coinciden.")
+            path.parent.mkdir(parents=True,exist_ok=True)
+            with exclusive(path):
+                create(path,secret)
+            print("Almacén cifrado de demostración creado:",path)
+        elif args.command=="abrir":
+            from orienta360 import main as desktop
+            with exclusive(path):
+                db=open_checked(path,secret)
+                del secret
+                try:
+                    event(db,"SESION_ABIERTA")
+                    desktop(db, idle_seconds=300)
+                finally:
+                    try:
+                        event(db,"SESION_CERRADA")
+                    finally:
+                        db.close()
+            print("Sesión cerrada. Vuelva a abrir con la frase de paso.")
+        else:
+            destination=args.destino.expanduser().resolve()
+            destination.parent.mkdir(parents=True,exist_ok=True)
+            copy_checked(path,destination,secret)
+            print("Copia cifrada validada:",destination)
+    except Exception as exc:
+        # No imprimir excepciones del motor que pudieran incluir información sensible.
+        print("Operación rechazada:",type(exc).__name__,". Compruebe la ruta, clave, bloqueo y dependencias.")
+        return 1
+    return 0
+
+if __name__=="__main__":
+    raise SystemExit(main())
