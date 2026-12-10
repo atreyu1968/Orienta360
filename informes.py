@@ -88,9 +88,11 @@ def render(report,fmt):
     """Genera en memoria; no escribe archivos temporales. Solo informes revisados."""
     if report["estado"]!="revisado":
         raise ValueError("Revise el informe antes de exportar.")
+    return render_document(report["contenido"]["titulo"],sections(report),fmt)
+
+def render_document(title,document_sections,fmt):
     from io import BytesIO
     out=BytesIO()
-    title=report["contenido"]["titulo"]
     warning="DEMOSTRACIÓN · MODELO INTERNO NO OFICIAL · DATOS FICTICIOS"
     if fmt=="pdf":
         from reportlab.platypus import SimpleDocTemplate,Paragraph,Spacer
@@ -99,7 +101,7 @@ def render(report,fmt):
         from xml.sax.saxutils import escape
         styles=getSampleStyleSheet()
         story=[Paragraph(escape(warning),styles["Heading3"]),Paragraph(escape(title),styles["Title"])]
-        for key,value in sections(report):
+        for key,value in document_sections:
             story.extend([Paragraph(escape(key),styles["Heading2"]),Paragraph(escape(value).replace("\n","<br/>"),styles["BodyText"]),Spacer(1,8)])
         def footer(canvas,doc):
             canvas.saveState()
@@ -114,14 +116,14 @@ def render(report,fmt):
         doc.core_properties.author="Orienta360"
         doc.sections[0].header.paragraphs[0].text=warning
         doc.add_heading(title,0)
-        for key,value in sections(report):
+        for key,value in document_sections:
             doc.add_heading(key,level=1)
             doc.add_paragraph(value)
         doc.sections[0].footer.paragraphs[0].text="Orienta360 | DEMOSTRACIÓN · NO OFICIAL"
         doc.save(out)
     elif fmt=="odt":
         from odt_export import make_odt
-        return make_odt(title,warning,sections(report))
+        return make_odt(title,warning,document_sections)
     else:
         raise ValueError("Formato no disponible.")
     return out.getvalue()
