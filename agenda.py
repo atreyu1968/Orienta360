@@ -4,6 +4,7 @@ from expediente import iso,clean
 from solicitudes import active_enrolment
 from neae import pending as neae_pending
 from protocolos import pending as protocolos_pending
+from asistencia import pending as asistencia_pending
 TABLES=("agenda_demo","agenda_eventos_demo")
 KINDS=("Entrevista alumnado","Entrevista familia","Reunión docente","Coordinación externa","Tarea de departamento","Otra actuación")
 DDL=(
@@ -79,7 +80,7 @@ def dashboard(db,course,today):
       "Citas pendientes":"SELECT count(*) FROM agenda_demo WHERE curso_id=? AND estado='pendiente'"
     }
     out={k:db.execute(sql,(course,)).fetchone()[0] for k,sql in queries.items()}
-    out["Revisiones vencidas"] = sum(r[0]<today for r in worklist(db,course) if r[2] in ("Revisión intervención","Revisión medida","Revisión NEAE","Revisión reservada"))
+    out["Revisiones vencidas"] = sum(r[0]<today for r in worklist(db,course) if r[2] in ("Revisión intervención","Revisión medida","Revisión NEAE","Revisión reservada","Revisión asistencia"))
     return out
 def worklist(db,course,through=None,include_closed=False):
     """Filas: fecha,hora,tipo,id de origen,alumno_id,CIAL,título,estado.
@@ -99,6 +100,7 @@ def worklist(db,course,through=None,include_closed=False):
       ORDER BY 1,2,3,4""",(course,int(include_closed),course,course)).fetchall()
     rows.extend(neae_pending(db,course))
     rows.extend(protocolos_pending(db,course))
+    rows.extend(asistencia_pending(db,course))
     return sorted((r for r in rows if not through or r[0]<=through),key=lambda r:(r[0],r[1],r[2],r[3]))
 def inbox(db,course):
     return db.execute("""SELECT 'Solicitud',s.id,s.alumno_id,COALESCE(a.cial,''),s.fecha,s.origen||' | '||s.prioridad,s.estado
