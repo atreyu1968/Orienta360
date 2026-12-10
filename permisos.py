@@ -10,10 +10,10 @@ TABLES=(TABLE,)
 EDUCATION=frozenset(("cursos_academicos","ensenanzas","grupos","alumnado","matriculas","intervenciones",
  "actuaciones_detalle","seguimientos","solicitudes","solicitud_eventos","representantes","adjuntos","informes_demo",
  "perfil_alumno_demo","competencias_demo","referentes_demo","medidas_demo","medidas_revision_demo",
- "agenda_demo","agenda_eventos_demo","institucional_demo","neae_demo","neae_eventos_demo"))
+ "agenda_demo","agenda_eventos_demo","institucional_demo","neae_demo","neae_eventos_demo","protocolos_demo","protocolos_eventos_demo"))
 TRACKED=EDUCATION|{"centro_demo"}
 EVENTS=frozenset(("LECTURA_EXPEDIENTE","LECTURA_GRUPO","LECTURA_HISTORIAL","LECTURA_INFORME",
- "LECTURA_NEAE","LECTURA_INSTITUCIONAL","EXPORTACION_INTENTO","EXPORTACION_COMPLETADA","LECTURA_ADJUNTO"))
+ "LECTURA_PROTOCOLO","LECTURA_NEAE","LECTURA_INSTITUCIONAL","EXPORTACION_INTENTO","EXPORTACION_COMPLETADA","LECTURA_ADJUNTO"))
 ACTIVE={}
 def install(db):
     db.execute("""CREATE TABLE IF NOT EXISTS accesos_demo (
