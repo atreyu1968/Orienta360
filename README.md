@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.10 — originales oficiales y reutilización de actuaciones
+## Estado: 0.11 — configuración institucional, identificación y valoración curricular auxiliar
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -173,3 +173,13 @@ Pestaña Originales oficiales: seis enlaces directos comprobados el 10/12/2026, 
 
 En Expediente → Informes internos → Desde actuación, seleccionar una entrevista de alumnado o familia o asesoramiento docente del curso activo. Se reutilizan objetivo, resumen, acuerdos y fecha de revisión como borrador editable, con identificación de actuación de origen. No se incluyen automáticamente notas de seguimiento ni se emiten conclusiones. Se mantienen los tres formatos PDF, DOCX y ODT, con la advertencia de exportación en claro.
 No cambia el esquema 4. Pruebas nuevas: `python -m unittest -v test_originales` (red simulada, no prueba descarga real). Sigue pendiente validar la ejecución completa, reproducir fielmente formularios oficiales, completar autenticación, permisos, agenda, memoria e instalador. Solo datos ficticios.
+
+
+## Fase 0.11: configuración institucional y valoración auxiliar
+- Pestaña Configuración: denominación del centro, código de prueba, municipio, EOEP y profesional de referencia. Se comparte el mismo almacén de demostración que la gestión académica. Solo nombres/códigos ficticios (IES FICTICIO, DEMO-000, EOEP FICTICIO, FICTICIO PROFESIONAL); no son credenciales de acceso ni códigos oficiales.
+- Los nuevos informes guardan una instantánea del centro y profesional de referencia. Los PDF, DOCX y ODT muestran la denominación, código y profesional sin firma, manteniendo el rótulo de demostración. Los informes antiguos siguen siendo legibles.
+- Expediente → Identificación: primer y segundo apellido, fecha de nacimiento opcional, edad calculada a la fecha de consulta. La separación de apellidos debe coincidir con el dato ya registrado; no modifica el CIAL.
+- Expediente → Competencias ESO: registro manual de las ocho competencias CCL, CP, STEM, CD, CPSAA, CC, CE, CCEC. Valores auxiliares PA/AD/MA/EX, sin puntuación, sin decisión automatizada, con observación opcional. Se conservan las valoraciones fechadas. Esta escala es de demostración, pendiente de cotejo definitivo con el anexo oficial. No utilizarla para evaluar RA/CE de FP.
+- Expediente → Referentes ESO: materia, referente curricular y evidencia educativa ficticia, vinculados a matrícula, fecha y curso activo. Conserva el historial. No genera actas oficiales ni verifica automáticamente el currículo.
+- El esquema interno 5 añade cuatro tablas y sus disparadores de auditoría. Migra desde esquemas 1 a 4 al abrir; realizar previamente una copia cifrada. No se modifican los originales oficiales.
+- Ocho pruebas nuevas: `python -m unittest -v test_configuracion`. No se ha confirmado ejecución ni interfaz Windows. Pendientes: logotipo, código real de centro, identificación y permisos profesionales, formularios oficiales tras verificar íntegramente los originales, agenda, plan anual/memoria e instalador.
