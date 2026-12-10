@@ -42,6 +42,12 @@ def statistics(db,course,start,end):
          WHERE m.curso_id=? AND r.fecha BETWEEN ? AND ? AND r.estado!='propuesta'"""),
       "Citas/tareas por fecha programada":count("SELECT count(*) FROM agenda_demo WHERE curso_id=? AND fecha BETWEEN ? AND ?")
     }
+    # No difundir recuentos pequeños de seguimiento individual; no garantiza anonimato.
+    for label,sql in (
+        ("Alumnado con nuevo seguimiento de asistencia o continuidad","SELECT count(DISTINCT alumno_id) FROM asistencia_casos_demo WHERE curso_id=? AND fecha BETWEEN ? AND ?"),
+        ("Actuaciones de asistencia y continuidad","SELECT count(*) FROM asistencia_eventos_demo e JOIN asistencia_casos_demo c ON c.id=e.caso_id WHERE c.curso_id=? AND e.fecha BETWEEN ? AND ?")):
+        n=count(sql)
+        metrics[label]=n if n>=5 or n==0 else "1–4 (recuento restringido)"
     by_stage=grouped("""SELECT e.etapa,count(DISTINCT m.alumno_id) FROM matriculas m JOIN grupos g ON g.id=m.grupo_id
       JOIN ensenanzas e ON e.id=g.ensenanza_id WHERE m.curso_id=? AND (m.fecha_baja IS NULL OR m.fecha_baja>=?) AND m.fecha_alta<=? GROUP BY e.etapa ORDER BY e.etapa""")
     # Solo agregados generales; no texto libre ni categorías clínicas ni grupos reducidos.
