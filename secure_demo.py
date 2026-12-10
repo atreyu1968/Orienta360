@@ -10,9 +10,11 @@ from expediente import install as install_expediente, NEW_TABLES
 
 from solicitudes import install as install_solicitudes, TABLES as REQUEST_TABLES
 
-VERSION=3
+from informes import install as install_informes, TABLES as REPORT_TABLES
+
+VERSION=4
 BASE_TABLES=("cursos_academicos","ensenanzas","grupos","alumnado","matriculas","intervenciones")
-TABLES=BASE_TABLES+NEW_TABLES+REQUEST_TABLES
+TABLES=BASE_TABLES+NEW_TABLES+REQUEST_TABLES+REPORT_TABLES
 
 @contextmanager
 def exclusive(path):
@@ -43,10 +45,10 @@ def audit_tables(db,tables):
 
 def validate(db,allow_legacy=False):
     meta=db.execute("SELECT version,purpose FROM demo_meta").fetchall()
-    if meta!=[(VERSION,"ORIENTA360_DEMO")] and not (allow_legacy and meta in ([(1,"ORIENTA360_DEMO")],[(2,"ORIENTA360_DEMO")])):
+    if meta!=[(VERSION,"ORIENTA360_DEMO")] and not (allow_legacy and meta in ([(1,"ORIENTA360_DEMO")],[(2,"ORIENTA360_DEMO")],[(3,"ORIENTA360_DEMO")])):
         raise ValueError("No es un almacén de demostración compatible.")
     version=meta[0][0]
-    required=BASE_TABLES+(NEW_TABLES if version>=2 else ())+(REQUEST_TABLES if version>=3 else ())
+    required=BASE_TABLES+(NEW_TABLES if version>=2 else ())+(REQUEST_TABLES if version>=3 else ())+(REPORT_TABLES if version>=4 else ())
     for table in required:
         if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
             raise ValueError("Esquema incompleto.")
@@ -66,10 +68,14 @@ def migrate(db):
             install_expediente(db)
             audit_tables(db,NEW_TABLES)
             db.execute("INSERT INTO audit_demo(evento) VALUES ('MIGRACION_V2')")
-        install_solicitudes(db)
-        audit_tables(db,REQUEST_TABLES)
+        if previous<3:
+            install_solicitudes(db)
+            audit_tables(db,REQUEST_TABLES)
+            db.execute("INSERT INTO audit_demo(evento) VALUES ('MIGRACION_V3')")
+        install_informes(db)
+        audit_tables(db,REPORT_TABLES)
         db.execute("UPDATE demo_meta SET version=?",(VERSION,))
-        db.execute("INSERT INTO audit_demo(evento) VALUES ('MIGRACION_V3')")
+        db.execute("INSERT INTO audit_demo(evento) VALUES ('MIGRACION_V4')")
         validate(db)
 
 def open_checked(path,password,upgrade=True):
