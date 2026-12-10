@@ -8,6 +8,7 @@ from academic_admin_ui import dialog
 from solicitudes_ui import mount as mount_requests
 from informes_ui import mount as mount_reports
 from configuracion_ui import mount_student
+from diversidad_ui import mount as mount_measures
 
 def open_expediente(parent,db,initial=None):
     win=tk.Toplevel(parent)
@@ -89,6 +90,7 @@ def open_expediente(parent,db,initial=None):
         refresh_requests()
         refresh_reports()
         refresh_profile()
+        refresh_measures()
     def refresh_search(*_):
         old=selected() if initial is None or student.get() else initial
         options.clear()
@@ -136,6 +138,7 @@ def open_expediente(parent,db,initial=None):
     refresh_requests=mount_requests(tabs,db,selected,refresh_actions)
     refresh_reports=mount_reports(tabs,db,selected)
     refresh_profile=mount_student(tabs,db,selected)
+    refresh_measures=mount_measures(tabs,db,selected)
     course.trace_add("write",refresh_actions)
     student.trace_add("write",refresh_student)
     query.trace_add("write",refresh_search)
