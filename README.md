@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.3 — catálogo, pruebas de cifrado y modelo académico con CIAL
+## Estado: 0.4 — demostración de cursos, alumnado e importación CSV
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -9,7 +9,7 @@ Con Python 3 y Tk instalado:
 ```
 python orienta360.py
 ```
-El catálogo funciona sin conexión; los enlaces oficiales solo se abren al pulsarlos. No almacena datos de alumnado. La interfaz incorpora 78 referencias: 34 entradas de índices oficiales, 8 documentos regulados y 36 propuestas internas. No son 78 originales descargados.
+El catálogo funciona sin conexión; los enlaces oficiales solo se abren al pulsarlos. La pestaña académica utiliza exclusivamente datos sintéticos en una base SQLite en memoria que se elimina al cerrar. La interfaz incorpora 78 referencias: 34 entradas de índices oficiales, 8 documentos regulados y 36 propuestas internas. No son 78 originales descargados.
 
 ## Arquitectura objetivo
 - Interfaz nativa de escritorio (Python/Tk para la demostración; tecnología definitiva sujeta a evaluación de accesibilidad y mantenimiento).
@@ -72,3 +72,15 @@ Se incorpora `schema.sql` como modelo relacional inicial y `test_academic.py` co
 - Fuente: [Preguntas frecuentes del Directorio del Alumnado (Alisios)](https://www.gobiernodecanarias.org/educacion/Alisios/alisiosweb/code/faq/ListadoPreguntas.aspx?ap=1&id=126&idSub=0).
 - Pendiente: interfaz de cursos y grupos, importación local CSV con vista previa y detección de discrepancias por CIAL, gestión de periodos de matrícula, autorización, auditoría de rectificaciones, migraciones y conexión persistente SQLCipher. No se conecta a Pincel Ekade ni al directorio oficial.
 - Pruebas: `python -m unittest -v test_academic`. Usan SQLite en memoria sin información real; no prueban el cifrado. No se ha habilitado almacenamiento de expedientes en la interfaz.
+
+
+## Fase 0.4: interfaz académica de demostración
+Ejecutar `python orienta360.py` desde la carpeta del proyecto. La pestaña Cursos y alumnado ofrece cinco grupos sintéticos en dos cursos académicos, selección de grupo, listado de matrículas, historial y previsualización CSV.
+- Importación por grupo, con fecha de alta de prueba fijada al 10 de septiembre del curso seleccionado.
+- Cabecera requerida: `cial;nombre;apellidos` (UTF-8, separador coma o punto y coma).
+- Pulsar «Probar CSV de ejemplo» para no usar archivos reales.
+- Solo se aceptan registros sintéticos con CIAL de ejemplo que empieza por Z00Z, nombre que empieza por FICTICIO y apellidos PRUEBA. Esto no es un mecanismo de anonimización; no transformar ni usar datos reales.
+- Altas nuevas, nueva matrícula en otro año y detección de matrículas existentes. Duplicados, discrepancias y matrículas activas en otro grupo bloquean el lote. No se efectúan bajas o traslados automáticamente.
+- Confirmación explícita, revalidación y transacción atómica; no se guarda ningún dato tras salir.
+- `python -m unittest -v test_import test_academic` ejecuta las pruebas del modelo y del importador. No son pruebas de cifrado ni de interfaz gráfica.
+- Pendiente: edición de cursos y grupos, asistente de apertura, fecha de alta configurable, traslados explícitos, almacenamiento persistente SQLCipher, autorización, auditoría, permisos, validación y empaquetado. No se admite todavía un CSV de Pincel Ekade real.
