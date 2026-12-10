@@ -118,7 +118,7 @@ def mount(tabs,db,selected):
             messagebox.showerror("Exportación",str(exc),parent=frame)
     bar=ttk.Frame(frame)
     bar.pack(fill="x")
-    for label,cmd in [("Nuevo informe",add),("Abrir / editar",edit),("Vista previa",show),("PDF",lambda:export("pdf")),("Word",lambda:export("docx"))]:
+    for label,cmd in [("Nuevo informe",add),("Abrir / editar",edit),("Vista previa",show),("PDF",lambda:export("pdf")),("Word",lambda:export("docx")),("ODT / Writer",lambda:export("odt"))]:
         ttk.Button(bar,text=label,command=cmd).pack(side="left",padx=3)
     t.bind("<Double-1>",lambda e:edit())
     return refresh
