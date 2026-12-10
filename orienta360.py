@@ -1,4 +1,4 @@
-"""Orienta360 0.14: demostración con datos exclusivamente ficticios."""
+"""Orienta360 0.15: demostración con datos exclusivamente ficticios."""
 import tkinter as tk
 from tkinter import ttk, messagebox
 import webbrowser
@@ -19,7 +19,10 @@ def filtered(query, category):
             if (category == "Todas" or item[0] == category)
             and query in " ".join(item[:3]).casefold()]
 
-def main(db=None, idle_seconds=300):
+def main(db=None, idle_seconds=300, session=None):
+    if db is not None:
+        from autenticacion import require
+        require(db,session)
     root = tk.Tk()
     root.title("Orienta360 | Escritorio de demostración")
     root.geometry("1000x660")
@@ -43,8 +46,10 @@ def main(db=None, idle_seconds=300):
     header.pack(fill="x")
     tk.Label(header, text="Orienta360", font=("Segoe UI", 24, "bold"),
              fg="white", bg="#24496c").pack(anchor="w")
-    tk.Label(header, text=("Canarias · Escritorio 0.14 · DEMO CIFRADA" if db is not None else "Canarias · Escritorio 0.14 · DEMO TEMPORAL"),
+    tk.Label(header, text=("Canarias · Escritorio 0.15 · DEMO CIFRADA" if db is not None else "Canarias · Escritorio 0.15 · DEMO TEMPORAL"),
              font=("Segoe UI", 11), fg="white", bg="#24496c").pack(anchor="w")
+    if session is not None:
+        tk.Label(header,text=f"Usuario: {session.login} | {session.role}",fg="white",bg="#24496c").pack(anchor="w")
     tabs = ttk.Notebook(root)
     tabs.pack(fill="both", expand=True)
     academic = ttk.Frame(tabs)
