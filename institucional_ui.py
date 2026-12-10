@@ -6,6 +6,7 @@ from pathlib import Path
 from permisos import record
 from academic_admin_ui import dialog
 from institucional import MODELS,keys,create_document,listing,get,save,preview,render
+from redaccion_ui import open_assistant
 
 def mount(tabs,db):
     frame=ttk.Frame(tabs,padding=10)
@@ -93,7 +94,11 @@ def mount(tabs,db):
                 refresh()
             except Exception as exc:
                 messagebox.showerror("Documento",str(exc),parent=win)
+        def insert(key,text,_spec):
+            widgets[key].delete("1.0","end")
+            widgets[key].insert("1.0",text)
         if d["estado"]=="borrador":
+            ttk.Button(bar,text="Redacción local",command=lambda:open_assistant(win,widgets,insert)).pack(side="left",padx=5)
             if d["tipo"]!="plan":
                 ttk.Checkbutton(bar,text="Actualizar estadísticas al guardar",variable=stats).pack(anchor="w")
             ttk.Button(bar,text="Guardar borrador",command=lambda:store(False)).pack(side="left")
