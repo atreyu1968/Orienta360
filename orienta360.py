@@ -1,4 +1,4 @@
-"""Orienta360 0.4: demostración con datos exclusivamente ficticios."""
+"""Orienta360 0.5: demostración con datos exclusivamente ficticios."""
 import tkinter as tk
 from tkinter import ttk, messagebox
 import webbrowser
