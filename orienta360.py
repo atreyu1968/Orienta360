@@ -1,4 +1,4 @@
-"""Orienta360 0.13: demostración con datos exclusivamente ficticios."""
+"""Orienta360 0.14: demostración con datos exclusivamente ficticios."""
 import tkinter as tk
 from tkinter import ttk, messagebox
 import webbrowser
@@ -7,6 +7,7 @@ from academic_ui import mount
 from originales_ui import mount_originals
 from configuracion_ui import mount_centre
 from agenda_ui import mount as mount_agenda
+from institucional_ui import mount as mount_institutional
 
 from catalogo import CATALOG as RECORDS
 
@@ -42,7 +43,7 @@ def main(db=None, idle_seconds=300):
     header.pack(fill="x")
     tk.Label(header, text="Orienta360", font=("Segoe UI", 24, "bold"),
              fg="white", bg="#24496c").pack(anchor="w")
-    tk.Label(header, text=("Canarias · Escritorio 0.13 · DEMO CIFRADA" if db is not None else "Canarias · Escritorio 0.13 · DEMO TEMPORAL"),
+    tk.Label(header, text=("Canarias · Escritorio 0.14 · DEMO CIFRADA" if db is not None else "Canarias · Escritorio 0.14 · DEMO TEMPORAL"),
              font=("Segoe UI", 11), fg="white", bg="#24496c").pack(anchor="w")
     tabs = ttk.Notebook(root)
     tabs.pack(fill="both", expand=True)
@@ -54,6 +55,7 @@ def main(db=None, idle_seconds=300):
     mount_originals(tabs)
     mount_centre(tabs,academic_db)
     mount_agenda(tabs,academic_db)
+    mount_institutional(tabs,academic_db)
     ttk.Label(area, text="Demostración sin datos personales. Originales pendientes de revisión.",
               wraplength=670).pack(anchor="w", pady=(0, 12))
     filters = ttk.Frame(area)
