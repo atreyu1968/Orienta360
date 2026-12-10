@@ -36,8 +36,10 @@ def main(db=None, idle_seconds=300, session=None):
 def desktop(db,idle_seconds,session):
     root = tk.Tk()
     root.title("Orienta360 | Escritorio de demostración")
-    root.geometry("1180x680")
-    root.minsize(900, 520)
+    width=min(1180,max(640,root.winfo_screenwidth()-60))
+    height=min(680,max(460,root.winfo_screenheight()-100))
+    root.geometry(f"{width}x{height}")
+    root.minsize(min(900,width),min(520,height))
     if db is not None:
         root.title("Orienta360 | Demostración cifrada")
         last=[time.monotonic()]
