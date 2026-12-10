@@ -4,6 +4,7 @@ from tkinter import ttk,messagebox
 from datetime import date,timedelta
 from academic_admin_ui import dialog
 from expediente_ui import open_expediente
+from navegacion import AGENDA_DESTINATIONS,go_to
 from agenda import KINDS,dashboard,worklist,inbox,create_task,task_detail,reschedule,finish_task
 
 def mount(tabs,db):
@@ -121,8 +122,14 @@ def mount(tabs,db):
             info.set("Revisión vinculada al expediente. Abra la ficha para consultar y actualizar el registro original.")
     def open_a():
         r=selected_agenda()
-        if r and r[4] is not None:
+        if not r:
+            return
+        if r[2] in AGENDA_DESTINATIONS:
+            go_to(tabs,AGENDA_DESTINATIONS[r[2]])
+        elif r[4] is not None:
             open_expediente(frame,db,r[4])
+        else:
+            messagebox.showinfo("Agenda","No hay un expediente individual asociado.",parent=frame)
     def open_b():
         sel=bt.selection()
         r=brows.get(sel[0]) if sel else None
@@ -130,11 +137,12 @@ def mount(tabs,db):
             open_expediente(frame,db,r[2])
     bar=ttk.Frame(af)
     bar.pack(fill="x",pady=6)
-    for label,cmd in [("Nueva cita / tarea",add),("Reprogramar",move),("Cerrar cita",finish),("Abrir expediente",open_a)]:
+    for label,cmd in [("Nueva cita / tarea",add),("Reprogramar",move),("Cerrar cita",finish),("Abrir origen",open_a)]:
         ttk.Button(bar,text=label,command=cmd).pack(side="left",padx=3)
     ttk.Button(bf,text="Abrir expediente",command=open_b).pack(anchor="w",pady=6)
     ttk.Button(controls,text="Actualizar",command=reload).pack(side="right")
     at.bind("<<TreeviewSelect>>",show)
+    at.bind("<Double-1>",lambda e:open_a())
     bt.bind("<Double-1>",lambda e:open_b())
     for var in (course,horizon,closed):
         var.trace_add("write",refresh)
