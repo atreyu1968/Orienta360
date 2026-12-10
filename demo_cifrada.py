@@ -3,7 +3,8 @@ import argparse
 import getpass
 import os
 from pathlib import Path
-from secure_demo import exclusive, create, open_checked, event, copy_checked
+from secure_demo import exclusive, create, open_checked
+from mantenimiento import maintenance
 from autenticacion_cli import login, manage, change
 from autenticacion import logout
 
@@ -54,7 +55,7 @@ def main():
         else:
             destination=args.destino.expanduser().resolve()
             destination.parent.mkdir(parents=True,exist_ok=True)
-            copy_checked(path,destination,secret)
+            maintenance(path,destination,secret,input("Usuario administrador: "),getpass.getpass("Frase individual: "),restore=args.command=="restaurar")
             print("Copia cifrada validada:",destination)
     except Exception as exc:
         # No imprimir excepciones del motor que pudieran incluir información sensible.
