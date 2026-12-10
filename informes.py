@@ -6,6 +6,7 @@ from solicitudes import active_enrolment
 from configuracion import centre
 import formularios_aux as aux
 import psicopedagogia_aux as psi
+import orientacion_aux as ori
 
 TABLES=("informes_demo",)
 TEMPLATES={
@@ -44,7 +45,7 @@ def normalise(code,values):
     if code in aux.MODELS:
         aux.validate(code,values)
     return values
-def new_report(db,aid,course,day,code,values,source_action=None,competency_id=None,previous_id=None):
+def new_report(db,aid,course,day,code,values,source_action=None,competency_id=None,previous_id=None,reuse_references=False):
     values=normalise(code,values)
     with db:
         db.execute("BEGIN IMMEDIATE")
@@ -54,7 +55,15 @@ def new_report(db,aid,course,day,code,values,source_action=None,competency_id=No
           JOIN grupos g ON g.id=m.grupo_id JOIN ensenanzas e ON e.id=g.ensenanza_id WHERE m.id=?""",(mid,)).fetchone()
         payload=dict(zip(("cial","nombre","apellidos","curso","ensenanza","nivel","grupo","turno"),row))
         payload.update(titulo=(aux.MODELS if code in aux.MODELS else TEMPLATES)[code][0],campos=values)
-        if code in psi.MODELS:
+        if reuse_references and code not in ori.REFS:
+            raise ValueError("Reutilización de referentes no aplicable.")
+        if code in ori.MODELS:
+            if source_action is not None:
+                raise ValueError("Origen de actuación no aplicable.")
+            prefill,provenance=ori.context(db,aid,course,mid,day,code,competency_id,previous_id,reuse_references)
+            values.update(prefill)
+            payload.update(provenance,fuente_auxiliar=ori.metadata(code))
+        elif code in psi.MODELS:
             if source_action is not None or competency_id is not None:
                 raise ValueError("Origen no aplicable a esta guía.")
             previous=psi.context(db,aid,course,mid,day,code,previous_id)
@@ -113,6 +122,8 @@ def sections(report):
       *(([("Valoración de origen",str(p["valoracion_origen"]["id"])+" | "+p["valoracion_origen"]["fecha"])]) if "valoracion_origen" in p else []),
       *(([("Informe previo de demostración",f"Registro {p['informe_previo']['id']} · {p['informe_previo']['fecha']} · revisión {p['informe_previo']['revision']} · informe inicial {p['informe_previo']['inicial_id']}")]) if "informe_previo" in p else []),
       *(([("Aviso psicopedagógico","Documento ficticio de trabajo. No identifica necesidades oficialmente, no emite dictamen, no autoriza escolarización ni sustituye la evaluación, las firmas o los visados exigibles.")]) if report["codigo"] in psi.MODELS else []),
+      *(([("Informe comunicado de ejemplo",f"Registro {p['acta_informe']['id']} · {p['acta_informe']['fecha']} · revisión {p['acta_informe']['revision']}")]) if "acta_informe" in p else []),
+      *(([("Referentes de origen",", ".join(map(str,p["referentes_origen"])))]) if "referentes_origen" in p else []),
       *p["campos"].items()]
 def preview_text(report):
     return "DEMOSTRACIÓN — NO OFICIAL\n"+report["contenido"]["titulo"]+"\n\n"+"\n\n".join(k+"\n"+v for k,v in sections(report))
