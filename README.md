@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.25 — acción tutorial y coordinación externa
+## Estado: 0.26 — prueba visual de cumplimentación del anexo 3B
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -338,3 +338,13 @@ Siguiente fase: orientación académica y vocacional, itinerarios y seguimiento 
 - Esquema 15, cuatro tablas nuevas, migración desde 1–14, auditoría de modificaciones y consultas de detalle. Copia cifrada previa. Acceso del orientador en modo persistente, sin permisos individuales por expediente todavía. Nueve pruebas programadas (test_tutoria), pendientes de ejecución verificada.
 - Pendiente: reprogramación de actividades, conservación explícita de fecha original de revisión completada, adjuntos, vinculación visual de coordinaciones al expediente, informe específico del PAT y evaluación por objetivos. No usar datos reales.
 Siguiente prioridad: cumplimentación fiel de formularios oficiales, simplificación de interfaz, copias gráficas, instalador y resolución de las incidencias de validación.
+
+
+## Fase 0.26: prueba visual del anexo 3B
+Fuente: Resolución 584/2026, 24/04/2026, índice oficial de medidas de atención a la diversidad 2026-2027: https://www.gobiernodecanarias.org/educacion/web/ensenanzas/atencion-a-la-diversidad/instrucciones/index.html . Se cotejó visualmente la página del anexo 3B, que contiene un bloque de firma electrónica y verificación de la resolución de origen.
+1. Actualizar dependencias: `python -m pip install --only-binary=:all: -r requirements.txt` (nuevo pypdfium2).
+2. Originales oficiales → DIV-3B → Descargar / actualizar (conexión expresa al portal público).
+3. Expediente ficticio ESO → Informes internos → Anexo auxiliar → AUX-DIV-3B. Introducir datos ficticios, valoraciones y decisión expresa; guardar y revisar.
+4. Seleccionar informe revisado → Prueba visual anexo 3B (PDF). Se recupera la copia pública local, se comprueba su SHA-256, número de páginas, geometría y textos de control, y se renderiza una imagen recortada del cuerpo. No modifica el original. Se excluyen del recorte escudo/folio superior y bloque inferior de firma, QR, CSV y certificación de la resolución. Se genera un nuevo PDF sin reutilizar objetos, firmas ni metadatos de certificación del original.
+5. Previsualizar dentro de la aplicación, comprobar todos los campos y marcas. La geometría está basada en la captura consultada; los controles de texto y tamaño no garantizan identidad de diseño. No exportar si hay cambios o solapamientos. Confirmar expresamente antes de guardar en claro y sin sobrescribir. La copia lleva advertencias visibles de demostración y huella de fuente.
+El piloto NO genera un documento oficial tramitabile, no firma, no asigna registro, no certifica idoneidad. No se ha descargado el original binario en el entorno de desarrollo por error DNS, por lo que la alineación con el PDF real y el resultado en Windows quedan pendientes de comprobar. No se afirma que la copia sea fiel. Otras fichas mantienen PDF/DOCX/ODT auxiliares. Esquema 15 sin cambios. Ocho pruebas sintéticas programadas en test_anexo_visual; no sustituyen prueba visual sobre original.
