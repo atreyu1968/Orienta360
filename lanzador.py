@@ -127,7 +127,7 @@ def run_action(root,action,path):
 
 def main():
     root=tk.Tk()
-    root.title("Orienta360 0.28 · Acceso local")
+    root.title("Orienta360 0.29 · Acceso local")
     root.geometry("660x390")
     root.minsize(570,350)
     frame=ttk.Frame(root,padding=20)
@@ -169,4 +169,10 @@ def main():
     except tk.TclError: pass
 
 if __name__=="__main__":
+    import sys
+    if len(sys.argv)==3 and sys.argv[1]=="--self-test":
+        from smoke_distribucion import main as self_test
+        raise SystemExit(self_test(sys.argv[2]))
+    if len(sys.argv)!=1:
+        raise SystemExit(2)
     main()
