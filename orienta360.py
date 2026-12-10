@@ -1,4 +1,4 @@
-"""Orienta360 0.15: demostración con datos exclusivamente ficticios."""
+"""Orienta360 0.16: demostración con datos exclusivamente ficticios."""
 import tkinter as tk
 from tkinter import ttk, messagebox
 import webbrowser
@@ -8,6 +8,8 @@ from originales_ui import mount_originals
 from configuracion_ui import mount_centre
 from agenda_ui import mount as mount_agenda
 from institucional_ui import mount as mount_institutional
+from permisos import restricted,audit_rows
+from contextlib import nullcontext
 
 from catalogo import CATALOG as RECORDS
 
@@ -20,9 +22,10 @@ def filtered(query, category):
             and query in " ".join(item[:3]).casefold()]
 
 def main(db=None, idle_seconds=300, session=None):
-    if db is not None:
-        from autenticacion import require
-        require(db,session)
+    with restricted(db,session) if db is not None else nullcontext():
+        desktop(db,idle_seconds,session)
+
+def desktop(db,idle_seconds,session):
     root = tk.Tk()
     root.title("Orienta360 | Escritorio de demostración")
     root.geometry("1000x660")
@@ -46,7 +49,7 @@ def main(db=None, idle_seconds=300, session=None):
     header.pack(fill="x")
     tk.Label(header, text="Orienta360", font=("Segoe UI", 24, "bold"),
              fg="white", bg="#24496c").pack(anchor="w")
-    tk.Label(header, text=("Canarias · Escritorio 0.15 · DEMO CIFRADA" if db is not None else "Canarias · Escritorio 0.15 · DEMO TEMPORAL"),
+    tk.Label(header, text=("Canarias · Escritorio 0.16 · DEMO CIFRADA" if db is not None else "Canarias · Escritorio 0.16 · DEMO TEMPORAL"),
              font=("Segoe UI", 11), fg="white", bg="#24496c").pack(anchor="w")
     if session is not None:
         tk.Label(header,text=f"Usuario: {session.login} | {session.role}",fg="white",bg="#24496c").pack(anchor="w")
@@ -54,13 +57,33 @@ def main(db=None, idle_seconds=300, session=None):
     tabs.pack(fill="both", expand=True)
     academic = ttk.Frame(tabs)
     area = ttk.Frame(tabs, padding=18)
-    tabs.add(academic, text="Cursos y alumnado (demo)")
+    technical=session is not None and session.role=="administrador"
+    if not technical:
+        tabs.add(academic, text="Cursos y alumnado (demo)")
     tabs.add(area, text="Biblioteca documental")
-    academic_db=mount(academic,db)
     mount_originals(tabs)
-    mount_centre(tabs,academic_db)
-    mount_agenda(tabs,academic_db)
-    mount_institutional(tabs,academic_db)
+    if technical:
+        mount_centre(tabs,db)
+        audit=ttk.Frame(tabs,padding=10)
+        tabs.add(audit,text="Auditoría técnica")
+        cols=("fecha","usuario","evento","recurso","registro","formato")
+        tree_audit=ttk.Treeview(audit,columns=cols,show="headings")
+        for col,w in zip(cols,(185,65,155,170,75,60)):
+            tree_audit.heading(col,text=col.capitalize())
+            tree_audit.column(col,width=w)
+        tree_audit.pack(fill="both",expand=True)
+        def reload_audit():
+            tree_audit.delete(*tree_audit.get_children())
+            for row in audit_rows(db):
+                tree_audit.insert("","end",values=tuple("" if x is None else x for x in row))
+        ttk.Button(audit,text="Actualizar últimos 500 eventos",command=reload_audit).pack(anchor="w")
+        reload_audit()
+    else:
+        academic_db=mount(academic,db)
+        if session is None:
+            mount_centre(tabs,academic_db)
+        mount_agenda(tabs,academic_db)
+        mount_institutional(tabs,academic_db)
     ttk.Label(area, text="Demostración sin datos personales. Originales pendientes de revisión.",
               wraplength=670).pack(anchor="w", pady=(0, 12))
     filters = ttk.Frame(area)
