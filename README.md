@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.14 — plan anual, informes periódicos y memoria
+## Estado: 0.15 — autenticación individual local de demostración
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -222,3 +222,21 @@ Pestaña Plan y memoria: elegir curso académico, tipo de documento y periodo. P
 - Esquema interno 8: tabla institucional_demo con auditoría y migración desde esquemas 1–7. Copia cifrada previa.
 - Ocho pruebas nuevas: `python -m unittest -v test_institucional`. Pendiente ejecución verificada. No introducir datos reales.
 Pendiente: planificación estructurada por objetivos y actuaciones, indicadores de logro, exportación de estadísticas con control de cifras pequeñas, formatos oficiales cotejados, autenticación individual, permisos, auditoría, instalador y validación técnica.
+
+
+## Fase 0.15: autenticación individual
+En el modo cifrado, abrir requiere dos secretos distintos: frase de paso SQLCipher y credencial individual. No se comprueba que las frases sean diferentes; se recomienda expresamente no reutilizarlas. La primera apertura de un almacén sin cuentas permite crear el administrador inicial de prueba. No hay contraseña predeterminada. Se recomienda crear usuarios sintéticos.
+```powershell
+.\.venv\Scripts\python.exe demo_cifrada.py abrir
+.\.venv\Scripts\python.exe demo_cifrada.py usuarios
+.\.venv\Scripts\python.exe demo_cifrada.py cambiar-clave
+```
+- Los tres comandos solicitan la frase del almacén y las credenciales individuales mediante consola. No pasar claves como argumentos ni guardarlas en scripts.
+- La cuenta individual tiene login, perfil, estado activo y verificador PBKDF2-HMAC-SHA256 de 600.000 iteraciones con sal aleatoria de 32 bytes. Longitud de frase: 16–256 caracteres. No almacena la contraseña en claro.
+- Cinco fallos de una cuenta activa producen bloqueo temporal de 300 segundos. Cada lanzamiento permite tres intentos. El mensaje de error es uniforme; no constituye protección ante un atacante con acceso directo a la base o capacidad de modificar el programa.
+- El administrador puede listar, crear, activar y desactivar cuentas; no puede desactivar la suya. No hay borrado de cuentas, recuperación de contraseñas olvidadas ni restablecimiento administrativo. Cada usuario puede cambiar su propia contraseña presentando la actual.
+- Sesiones individuales con token aleatorio, apertura y cierre. Se cierra la sesión al salir de la aplicación (incluido el cierre por inactividad previsto). Una nueva autenticación válida cierra sesiones residuales. La administración de cuentas comprueba el rol y la sesión.
+- Se registran accesos correctos/rechazados, altas, cambios de estado y cambio de contraseña, sin contraseñas ni tokens en los eventos de autenticación. No hay aún atribución individual de todos los cambios académicos, auditoría de lecturas o exportaciones.
+- Los perfiles administrador y orientador **todavía comparten acceso completo a los módulos de demostración**; únicamente la gestión de cuentas está reservada al administrador. No es un control de acceso de producción. Quien conozca la clave SQLCipher y pueda acceder al fichero o al código podría eludir las comprobaciones de la aplicación. Copia/restauración siguen requiriendo solo la frase del almacén y conservan sus cuentas y verificadores.
+- El modo temporal `python orienta360.py` sigue siendo independiente, sin autenticación, y no abre almacenes persistentes.
+- Esquema interno 9: tres nuevas tablas, migración desde 1–8 y registro técnico de modificaciones. Hacer copia cifrada antes de actualizar. Pruebas: `python -m unittest -v test_autenticacion` (12 casos programados). Validación integral y Windows pendientes. Exclusivamente datos ficticios.
