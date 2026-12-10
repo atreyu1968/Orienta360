@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.26 — prueba visual de cumplimentación del anexo 3B
+## Estado: 0.27 — simplificación del escritorio y navegación
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -348,3 +348,13 @@ Fuente: Resolución 584/2026, 24/04/2026, índice oficial de medidas de atenció
 4. Seleccionar informe revisado → Prueba visual anexo 3B (PDF). Se recupera la copia pública local, se comprueba su SHA-256, número de páginas, geometría y textos de control, y se renderiza una imagen recortada del cuerpo. No modifica el original. Se excluyen del recorte escudo/folio superior y bloque inferior de firma, QR, CSV y certificación de la resolución. Se genera un nuevo PDF sin reutilizar objetos, firmas ni metadatos de certificación del original.
 5. Previsualizar dentro de la aplicación, comprobar todos los campos y marcas. La geometría está basada en la captura consultada; los controles de texto y tamaño no garantizan identidad de diseño. No exportar si hay cambios o solapamientos. Confirmar expresamente antes de guardar en claro y sin sobrescribir. La copia lleva advertencias visibles de demostración y huella de fuente.
 El piloto NO genera un documento oficial tramitabile, no firma, no asigna registro, no certifica idoneidad. No se ha descargado el original binario en el entorno de desarrollo por error DNS, por lo que la alineación con el PDF real y el resultado en Windows quedan pendientes de comprobar. No se afirma que la copia sea fiel. Otras fichas mantienen PDF/DOCX/ODT auxiliares. Esquema 15 sin cambios. Ocho pruebas sintéticas programadas en test_anexo_visual; no sustituyen prueba visual sobre original.
+
+
+## Fase 0.27: simplificación de la interfaz
+- Menú lateral con las páginas ya autorizadas por el rol. Inicio y agenda es la página inicial del orientador; acceso directo a la búsqueda de expedientes por CIAL o nombre. El catálogo curricular de FP se mantiene como consulta secundaria.
+- Se conserva el mecanismo de selección y actualización de las páginas existentes. El administrador técnico no obtiene accesos adicionales a expedientes. Botón de salida/cierre de sesión visible en el menú.
+- Agenda: botón Abrir origen y doble clic conducen al módulo correspondiente para revisiones NEAE, asistencia, orientación, protocolos reservados y coordinación, o al expediente cuando corresponde. No selecciona automáticamente el registro reservado; no revela su identidad.
+- Ventana principal adaptada al tamaño de pantalla; tablas de agenda con desplazamiento horizontal; botones de informes distribuidos en dos filas.
+- Diálogos comunes con barra de desplazamiento vertical, campos narrativos multilínea, botones Guardar/Cancelar fuera de la zona desplazable y Escape para cancelar. No se altera el almacenamiento de los campos.
+- Esquema 15 sin cambios. Siete pruebas nuevas programadas (test_navegacion). Comprobación aislada en Linux/Xvfb del estilo Notebook sin pestañas visibles y cambio de selección satisfactoria. No se ha ejecutado el escritorio completo ni las pruebas integrales: la descarga/clonación del repositorio sigue bloqueada por DNS y SQLCipher no está instalado en el entorno local de pruebas. Windows y escalado DPI quedan pendientes. Sin validación de seguridad para uso real.
+- Próxima prioridad: inicio de sesión gráfico, gestión local de usuarios y copias cifradas verificadas. No ampliar módulos antes de completar la validación.
