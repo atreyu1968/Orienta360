@@ -14,6 +14,10 @@ DEMO_CSV = "cial;nombre;apellidos\nZ00Z00002Z;FICTICIO DOS;PRUEBA\nZ00Z00003Z;FI
 
 def open_demo():
     db = sqlite3.connect(":memory:")
+    initialise_demo(db)
+    return db
+
+def initialise_demo(db):
     db.execute("PRAGMA foreign_keys=ON")
     db.executescript(Path(__file__).with_name("schema.sql").read_text(encoding="utf-8"))
     db.executescript("""
@@ -25,7 +29,7 @@ def open_demo():
     INSERT INTO matriculas(id,alumno_id,curso_id,grupo_id,fecha_alta) VALUES (1,1,1,2,'2026-09-10');
     INSERT INTO intervenciones(id,alumno_id,curso_id,matricula_id,fecha,categoria) VALUES (1,1,1,1,'2026-10-10','Entrevista de demostración');
     """)
-    return db
+    db.commit()
 
 def parse_csv(raw):
     if len(raw)>MAX_BYTES:
