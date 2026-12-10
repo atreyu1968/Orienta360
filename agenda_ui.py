@@ -38,7 +38,9 @@ def mount(tabs,db):
             t.heading(col,text=col.capitalize())
             t.column(col,width=w,minwidth=60)
         scroll=ttk.Scrollbar(box,orient="vertical",command=t.yview)
-        t.configure(yscrollcommand=scroll.set)
+        xscroll=ttk.Scrollbar(box,orient="horizontal",command=t.xview)
+        t.configure(yscrollcommand=scroll.set,xscrollcommand=xscroll.set)
+        xscroll.pack(side="bottom",fill="x")
         scroll.pack(side="right",fill="y")
         t.pack(side="left",fill="both",expand=True)
         return t
