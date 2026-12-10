@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.8 — solicitudes, representantes y adjuntos sintéticos
+## Estado: 0.9 — informes internos y exportación PDF, DOCX y ODT
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -16,7 +16,7 @@ El catálogo funciona sin conexión; los enlaces oficiales solo se abren al puls
 - Base local SQLite con cifrado integral mediante SQLCipher u otra alternativa auditada; cifrado del equipo mediante BitLocker cuando esté disponible. SQLite estándar no cifra la información.
 - Claves protegidas mediante mecanismos del sistema operativo y recuperación institucional controlada. Sin claves embebidas.
 - Inicio de sesión local vinculado a cuentas individuales autorizadas, bloqueo automático, permisos efectivos, auditoría de acceso y modificación.
-- Documentos adjuntos y copias cifrados, restauración probada. Exportaciones PDF/DOCX explícitas y bajo control del profesional.
+- Documentos adjuntos y copias cifrados, restauración probada. Exportaciones PDF/DOCX/ODT explícitas y bajo control del profesional.
 - Instalador Windows firmado y actualizaciones verificadas, manuales, posibilidad de uso sin red.
 - Sin IA externa, sincronización, servidor HTTP, CDN ni transmisión automática de datos. Consulta de normativa pública opcional sin datos personales.
 - No guardar información en carpetas sincronizadas ni generar expedientes reales en la demostración.
@@ -150,3 +150,19 @@ La pestaña Adjuntos de prueba genera un documento de texto fijo en memoria, aso
 Realizar copia cifrada antes de abrir un almacén anterior. El esquema interno 3 amplía las versiones 1 y 2 mediante una transacción, conserva las tablas existentes e incorpora auditoría de las nuevas tablas. El comando de copia no migra el origen. No abrir el esquema 3 con versiones anteriores.
 
 Pruebas: `python -m unittest -v test_solicitudes test_expediente`. Se han añadido nueve pruebas de solicitudes, trazabilidad, representantes y adjuntos. Su ejecución y las pruebas de cifrado y de interfaz siguen pendientes de verificación. Pendiente asimismo la autenticación individual, permisos, auditoría de lecturas, importación controlada de adjuntos, bandeja global, originales oficiales y generador documental. No introducir datos reales.
+
+
+## Fase 0.9: generador de informes internos
+En Expediente individual → Informes internos:
+- Ocho modelos internos: entrevista con el alumnado, entrevista familiar, plan individual, seguimiento, cierre, asesoramiento docente, adaptación de evaluación y apoyo FEOE.
+- Autocompletado de identidad, CIAL, curso académico y datos de matrícula al crear un informe. Se conserva esa instantánea aunque cambie la matrícula.
+- Campos específicos por modelo, guardado de borradores, comprobación de campos antes de revisar y bloqueo de edición tras marcar como revisado. La revisión de demostración no equivale a firma oficial o validación profesional.
+- Vista previa de texto, exportación expresa de informes revisados en PDF, DOCX (Word) y ODT (LibreOffice Writer). Los archivos ODT se generan directamente como paquetes OpenDocument 1.2 con la biblioteca estándar de Python; no requieren instalar LibreOffice para generarlos.
+- Todos los documentos incluyen rótulos de demostración y modelo interno no oficial. No se habilita generación de sustitutos de plantillas oficiales pendientes de verificar.
+- Las exportaciones se generan en memoria y se guardan en la ruta elegida por el usuario, sin sobrescribir archivos existentes. Son archivos **sin cifrar**, a diferencia del registro en SQLCipher. No utilizar expedientes reales ni carpetas sincronizadas.
+- Actualizar las dependencias con `python -m pip install -r requirements.txt` en el entorno virtual. ReportLab y python-docx se usan para PDF y DOCX respectivamente.
+- Esquema interno 4: migración transaccional desde versiones 1, 2 y 3. Realizar una copia cifrada antes de abrir almacenes anteriores. El registro de informes se incorpora a la auditoría técnica existente.
+- Pruebas: `python -m unittest -v test_informes test_expediente`. Se han programado nueve pruebas de informes, incluida estructura ODT, codificación, marcado de demostración y formato PDF/Word. Ejecución completa y apertura visual en Windows/LibreOffice pendientes de verificar.
+
+## Pendientes
+Descargar y revisar los originales oficiales y su vigencia, mapear campos y firmas, respetar formatos exigidos por la Consejería, ampliar modelos internos, crear historial completo de versiones y auditoría de exportaciones, automatizar reutilización de datos de actuaciones, completar permisos y autenticación individual, agenda y memoria anual, instalador y validación de seguridad. No utilizar datos reales.
