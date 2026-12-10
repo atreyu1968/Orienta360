@@ -6,6 +6,7 @@ import sqlite3
 from datetime import date
 from pathlib import Path
 from dataclasses import dataclass
+from expediente import install as install_expediente
 
 FIELDS = ("cial", "nombre", "apellidos")
 MAX_ROWS = 5000
@@ -20,6 +21,7 @@ def open_demo():
 def initialise_demo(db):
     db.execute("PRAGMA foreign_keys=ON")
     db.executescript(Path(__file__).with_name("schema.sql").read_text(encoding="utf-8"))
+    install_expediente(db)
     db.executescript("""
     INSERT INTO cursos_academicos VALUES (1,2026,2027,'activo'),(2,2027,2028,'planificado');
     INSERT INTO ensenanzas VALUES (1,'ESO','ESO','ESO',NULL),(2,'FPGM','GA','Gestión Administrativa','Administración y Gestión'),(3,'FPGS','AF','Administración y Finanzas','Administración y Gestión');
