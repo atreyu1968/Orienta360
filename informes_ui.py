@@ -53,9 +53,10 @@ def mount(tabs,db,selected):
         choices={}
         for key in fields(report["codigo"]):
             ttk.Label(body,text=key).pack(anchor="w")
-            if report["codigo"] in aux.MODELS and key in aux.CHOICES:
+            options=aux.options(report["codigo"],key) if report["codigo"] in aux.MODELS else ()
+            if options:
                 var=tk.StringVar(value=report["contenido"]["campos"][key])
-                widget=ttk.Combobox(body,textvariable=var,values=aux.CHOICES[key],state="readonly" if report["estado"]=="borrador" else "disabled")
+                widget=ttk.Combobox(body,textvariable=var,values=options,state="readonly" if report["estado"]=="borrador" else "disabled")
                 widget.pack(fill="x",pady=(0,5))
                 choices[key]=var
                 continue
@@ -111,12 +112,12 @@ def mount(tabs,db,selected):
         created=[]
         def action(v):
             code=models[v["Anexo de referencia"]]
-            created.append(new_report(db,aid,course[0],v["Fecha"],code,{k:"" for k in fields(code)},competency_id=ratings[v["Valoración ESO (solo 3B)"]],previous_id=previous[v["Informe previo (solo actualización)"]]))
+            created.append(new_report(db,aid,course[0],v["Fecha"],code,{k:"" for k in fields(code)},competency_id=ratings[v["Valoración ESO (3B/consejo)"]],previous_id=previous[v["Informe previo (actualización/acta)"]],reuse_references=v["Importar referentes (solo IX)"]=="Sí"))
         def after():
             refresh()
             if created:
                 edit_window(aid,created[0])
-        dialog(frame,"Ficha auxiliar NO OFICIAL",[("Anexo de referencia",next(iter(models)),list(models)),("Fecha",date.today().isoformat(),None),("Valoración ESO (solo 3B)","Sin reutilizar",list(ratings)),("Informe previo (solo actualización)","No aplicable",list(previous))],action,after)
+        dialog(frame,"Ficha auxiliar NO OFICIAL",[("Anexo de referencia",next(iter(models)),list(models)),("Fecha",date.today().isoformat(),None),("Valoración ESO (3B/consejo)","Sin reutilizar",list(ratings)),("Informe previo (actualización/acta)","No aplicable",list(previous)),("Importar referentes (solo IX)","No",["No","Sí"])],action,after)
     def from_action():
         aid=selected()
         if aid is None:
