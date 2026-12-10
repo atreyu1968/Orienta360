@@ -1,0 +1,17 @@
+__pycache__/
+.venv/
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite*
+*.bak
+*.key
+.env
+datos/
+backups/
+expedientes/
+exportaciones/
+privado/
+dist/
+build/
