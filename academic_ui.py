@@ -2,6 +2,7 @@
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from pathlib import Path
+from academic_admin_ui import new_year, choose_active, new_teaching, group_editor, transfer_dialog
 from academic_demo import open_demo, group_list, roster, history, parse_csv, preview, apply_import, DEMO_CSV, MAX_BYTES
 
 def mount(parent):
@@ -11,12 +12,16 @@ def mount(parent):
     area.pack(fill="both",expand=True)
     ttk.Label(area,text="DEMO: exclusivamente datos ficticios. Los cambios se eliminan al cerrar.",
               wraplength=680).pack(anchor="w",pady=(0,8))
-    groups={ " | ".join(map(str,row[1:])):row[0] for row in group_list(db)}
+    groups={ f"{row[0]} | "+" | ".join(map(str,row[1:])):row[0] for row in group_list(db)}
     selection=tk.StringVar(value=next(iter(groups)))
     controls=ttk.Frame(area)
     controls.pack(fill="x")
     ttk.Label(controls,text="Curso y grupo:").pack(side="left")
-    ttk.Combobox(controls,textvariable=selection,values=list(groups),state="readonly").pack(side="left",fill="x",expand=True,padx=6)
+    group_combo=ttk.Combobox(controls,textvariable=selection,values=list(groups),state="readonly")
+    group_combo.pack(side="left",fill="x",expand=True,padx=6)
+    date_var=tk.StringVar()
+    ttk.Label(controls,text="Fecha de alta:").pack(side="left")
+    ttk.Entry(controls,textvariable=date_var,width=12).pack(side="left")
     cols=("cial","nombre","apellidos","alta","baja")
     table=ttk.Treeview(area,columns=cols,show="headings",selectmode="browse",height=10)
     for col,w in zip(cols,(120,170,130,100,100)):
@@ -26,6 +31,10 @@ def mount(parent):
     status=tk.StringVar()
     ttk.Label(area,textvariable=status).pack(anchor="w")
     def refresh(*_):
+        gid=groups[selection.get()]
+        year=db.execute("SELECT c.inicio FROM cursos_academicos c JOIN grupos g ON g.curso_id=c.id WHERE g.id=?",(gid,)).fetchone()[0]
+        if _ or not date_var.get():
+            date_var.set(f"{year}-09-10")
         table.delete(*table.get_children())
         for i,row in enumerate(roster(db,groups[selection.get()])):
             table.insert("","end",iid=str(i),values=row[1:5]+(row[5] or "",),tags=(str(row[0]),))
@@ -51,7 +60,7 @@ def mount(parent):
             rows=parse_csv(raw)
             gid=groups[selection.get()]
             year=db.execute("SELECT c.inicio FROM cursos_academicos c JOIN grupos g ON g.curso_id=c.id WHERE g.id=?",(gid,)).fetchone()[0]
-            start=f"{year}-09-10"
+            start=date_var.get().strip()
             decisions=preview(db,rows,gid,start)
         except Exception as exc:
             messagebox.showerror("Importación",str(exc),parent=parent)
@@ -100,5 +109,21 @@ def mount(parent):
     ttk.Button(actions,text="Historial",command=show_history).pack(side="left")
     ttk.Button(actions,text="Importar CSV ficticio",command=choose).pack(side="left",padx=5)
     ttk.Button(actions,text="Probar CSV de ejemplo",command=lambda:import_csv(DEMO_CSV.encode())).pack(side="left")
+    def reload_groups():
+        old=groups.get(selection.get())
+        groups.clear()
+        groups.update({f"{row[0]} | "+" | ".join(map(str,row[1:])):row[0] for row in group_list(db)})
+        group_combo.configure(values=list(groups))
+        selection.set(next((k for k,v in groups.items() if v==old),next(iter(groups))))
+    def move_selected():
+        sel=table.selection()
+        if not sel:
+            messagebox.showinfo("Traslado","Seleccione un alumno.",parent=parent)
+            return
+        transfer_dialog(parent,db,int(table.item(sel[0],"tags")[0]),groups[selection.get()],refresh)
+    admin=ttk.Frame(area)
+    admin.pack(fill="x")
+    for label,command in [("Nuevo curso",lambda:new_year(parent,db,reload_groups)),("Activar curso",lambda:choose_active(parent,db,reload_groups)),("Enseñanza",lambda:new_teaching(parent,db,reload_groups)),("Nuevo grupo",lambda:group_editor(parent,db,reload_groups)),("Editar grupo",lambda:group_editor(parent,db,reload_groups,groups[selection.get()])),("Trasladar",move_selected)]:
+        ttk.Button(admin,text=label,command=command).pack(side="left",padx=2)
     selection.trace_add("write",refresh)
     refresh()
