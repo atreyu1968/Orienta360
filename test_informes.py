@@ -57,5 +57,22 @@ class ReportTests(unittest.TestCase):
         self.assertIn("NO OFICIAL",doc.sections[0].header.paragraphs[0].text)
         self.assertTrue(any("Texto ficticio" in p.text for p in doc.paragraphs))
 
+    def test_odt(self):
+        from zipfile import ZipFile, ZIP_STORED
+        from xml.etree import ElementTree as ET
+        rid=self.create()
+        update(self.db,1,rid,1,self.completed("ORI-14"),True)
+        with ZipFile(BytesIO(render(get(self.db,1,rid),"odt"))) as z:
+            self.assertEqual(z.infolist()[0].filename,"mimetype")
+            self.assertEqual(z.infolist()[0].compress_type,ZIP_STORED)
+            self.assertEqual(z.read("mimetype"),b"application/vnd.oasis.opendocument.text")
+            self.assertIsNone(z.testzip())
+            for path in ("content.xml","styles.xml","META-INF/manifest.xml"):
+                ET.fromstring(z.read(path))
+            root=ET.fromstring(z.read("content.xml"))
+            content=" ".join(root.itertext())
+            self.assertIn("NO OFICIAL",content)
+            self.assertIn("áéíóú ñ. & < >",content)
+
 if __name__=="__main__":
     unittest.main()
