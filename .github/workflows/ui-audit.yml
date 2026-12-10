@@ -1,0 +1,35 @@
+name: Auditoría gráfica Orienta360
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/ui-audit.yml"
+      - "auditoria_ui.py"
+      - "*_ui.py"
+      - "orienta360.py"
+      - "navegacion.py"
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          architecture: x64
+      - name: Dependencias
+        run: python -m pip install --only-binary=:all: -r requirements.txt
+      - name: Recorrer escritorio y expediente con ambos roles
+        run: python auditoria_ui.py
+      - name: Guardar diagnóstico
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: orienta360-auditoria-ui
+          path: auditoria-ui.json
+          if-no-files-found: warn
+          retention-days: 14
