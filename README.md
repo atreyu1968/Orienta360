@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.17 — asistentes de cumplimentación de anexos oficiales
+## Estado: 0.18 — guías de documentación psicopedagógica
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -261,3 +261,13 @@ Cotejo visual y textual el 10/12/2026 de los anexos EOEP VIII y Diversidad 3A, 3
 Desde Expediente → Informes internos → Anexo auxiliar se puede crear una ficha preparatoria ficticia, con identificación y matrícula recuperadas del expediente, campos específicos y procedencia del anexo. Los tres modelos DIV se limitan a ESO y todos al curso 2026-2027. Para 3B se puede seleccionar expresamente una valoración de competencias existente de la misma matrícula, anterior o igual a la fecha del informe, o introducir niveles manualmente. La incorporación a primer o segundo año es una elección manual, no un cálculo. En el consentimiento la opción comienza vacía, puede quedar pendiente y ninguna selección acredita consentimiento real. El segundo representante no se inventa; su ausencia deberá comprobarse por el procedimiento del centro. Los identificadores son de prueba DEMO-, no DNI reales. No se asignan firmas, acuerdos ni números de registro de entrada.
 
 Se mantienen borradores, revisión y exportación PDF/DOCX/ODT con advertencia de modelo auxiliar no oficial. Los documentos no son reproducciones fieles ni PDF oficiales cumplimentados; no incorporan los sellos, las cláusulas completas ni las firmas o CSV de los originales. Se debe consultar y tramitar el original por el procedimiento autorizado. La revisión de la ficha solo confirma campos de prueba. No se modifica el esquema 10 ni se añaden tablas: se usan informes_demo y su auditoría existente. Se amplía el editor con desplazamiento y opciones cerradas. Ocho pruebas nuevas: python -m unittest -v test_formularios_aux. Pendiente verificar ejecución integral y Windows/SQLCipher. Pendientes: informe psicopedagógico, preinforme, dictamen, acta curricular y demás modelos, integración fiel de originales, catálogo FP y seguridad. No usar datos reales.
+
+
+## Fase 0.18: documentación psicopedagógica auxiliar
+Se han consultado los anexos II y III y los artículos 28, 29 y 32 de la Orden de 1 de septiembre de 2010 (BOC 181, 14/09/2010), así como el índice de instrucciones EOEP 2026-2027. Referencia: https://www.gobiernodecanarias.org/boc/2010/181/002.html . No se han verificado las plantillas editables actuales de todos los EOEP ni la aplicación de todas las disposiciones posteriores.
+
+En Expediente → Informes internos → Anexo auxiliar se añaden cuatro guías: PIP, informe psicopedagógico con propuesta de orientación, informe psicopedagógico con dictamen integrado y actualización. Se limitan a ESO/Bachillerato en esta demo, sin pretender establecer el ámbito legal de los informes. Se reutilizan identificación, matrícula, centro y profesional de referencia. Los apartados de evaluación, condiciones personales, evidencias, apoyos y conclusiones se redactan manualmente con datos ficticios. Indicar «No procede» cuando corresponda, nunca inventar resultados de pruebas.
+
+La actualización exige seleccionar un informe de demostración revisado del mismo alumno, de fecha no posterior, con propuesta, dictamen o actualización. Conserva ID, fecha, revisión del anterior e ID del inicial; no modifica el documento anterior. No admite PIP ni borrador como origen. Se conserva el esquema 10 y la auditoría de informes. Los documentos se exportan solo tras revisión a PDF/DOCX/ODT con rótulo no oficial. No se asignan números oficiales de EOEP, diagnósticos, firmas, visados, modalidad de escolarización ni plazos automáticos. No se ha implementado el acta de información a la familia como documento independiente, ni copia de originales firmados ni tramitación.
+
+Pruebas: python -m unittest -v test_psicopedagogia_aux (8 casos programados). Queda pendiente ejecutar todas las pruebas, comprobar la interfaz Windows, validar normativamente las plantillas completas y garantizar la seguridad. No tratar datos reales.
