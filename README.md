@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.13 — panel de trabajo y agenda local
+## Estado: 0.14 — plan anual, informes periódicos y memoria
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -210,3 +210,15 @@ Siguientes prioridades: bandeja de trabajo y agenda, continuidad de medidas entr
 Próxima fase: plan anual, memoria y estadísticas agregadas por curso; después completar formularios oficiales, autenticación, permisos, instalador y auditoría.
 
 Validación de esta fase: la ejecución 48659677619 de GitHub Actions figura como fallida, sin trabajos devueltos por la consulta. La clonación local tampoco ha sido posible por resolución DNS. No se dispone de una batería de pruebas superada.
+
+
+## Fase 0.14: plan anual e informes institucionales
+Pestaña Plan y memoria: elegir curso académico, tipo de documento y periodo. Plan anual y memoria abarcan el año administrativo completo (1 septiembre–31 agosto, convención de la demo); el informe periódico admite fechas personalizadas dentro del curso. No se presupone que los periodos coincidan con evaluaciones oficiales.
+- Plan anual: contexto, objetivos, acción tutorial, orientación académica/profesional, diversidad, coordinación, recursos, temporalización e indicadores.
+- Informe periódico y memoria: apartados de valoración, cumplimiento, dificultades y mejora, con indicadores automáticos del periodo y matrícula por etapa. Se cuentan personas distintas para los indicadores de alumnado, y eventos para los de actividad; las citas se cuentan por fecha programada, no como realizadas. Un alumno puede contar en varias etapas.
+- Los agregados no recuperan nombres, CIAL, notas individuales ni diagnósticos. No garantizan anonimato, especialmente con cifras bajas; revisar manualmente el contenido antes de difundir. No se presentan como estadísticas oficiales.
+- Los indicadores se conservan como instantánea fechada y se pueden recalcular al guardar borradores. El profesional redacta la valoración; no hay generación automática de conclusiones. El documento revisado queda bloqueado. Se permite preparar memoria histórica de un curso cerrado.
+- Vista previa y exportación PDF/DOCX/ODT con el motor compartido, marcado de demostración y confirmación de guardado local en claro, sin sobrescritura.
+- Esquema interno 8: tabla institucional_demo con auditoría y migración desde esquemas 1–7. Copia cifrada previa.
+- Ocho pruebas nuevas: `python -m unittest -v test_institucional`. Pendiente ejecución verificada. No introducir datos reales.
+Pendiente: planificación estructurada por objetivos y actuaciones, indicadores de logro, exportación de estadísticas con control de cifras pequeñas, formatos oficiales cotejados, autenticación individual, permisos, auditoría, instalador y validación técnica.
