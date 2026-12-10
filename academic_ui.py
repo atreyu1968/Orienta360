@@ -136,3 +136,4 @@ def mount(parent,db=None):
         ttk.Button(admin,text=label,command=command).pack(side="left",padx=2)
     selection.trace_add("write",refresh)
     refresh()
+    return db
