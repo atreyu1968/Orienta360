@@ -73,7 +73,7 @@ def mount(tabs,db,selected):
             if review and not messagebox.askyesno("Revisar","¿Marcar como revisado? No podrá editarse después.",parent=win):
                 return
             try:
-                update(db,aid,rid,report["revision"],({k:w.get("1.0","end-1c") for k,w in widgets.items()}|{k:v.get() for k,v in choices.items()}),review)
+                update(db,aid,rid,report["revision"],({k:w.get("1.0","end-1c") for k,w in widgets.items()}|{k:v.get() for k,v in choices.items()}),review,narrative=pending)
                 win.destroy()
                 refresh()
             except Exception as exc:
