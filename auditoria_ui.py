@@ -12,6 +12,7 @@ from unittest.mock import patch
 from secure_demo import create,exclusive,open_checked
 from autenticacion import bootstrap,authenticate,add_user,logout
 from navegacion import go_to
+from auditoria_flujos import exercise_flows
 import orienta360
 
 ORIENTADOR={"Inicio y agenda","Cursos y alumnado (demo)","Biblioteca documental","Originales oficiales","Censo NEAE",
@@ -42,6 +43,7 @@ def exercise(db,session,expected):
     errors=[]
     visited=[]
     detail=[]
+    flows=[]
     def factory(*args,**kwargs):
         root=real_tk(*args,**kwargs)
         roots.append(root)
@@ -78,6 +80,7 @@ def exercise(db,session,expected):
                             raise AssertionError("No se puede abrir "+name)
                         root.update()
                         detail.append(name)
+                    flows.extend(exercise_flows(root,tabs,db))
                     win.destroy()
                 else:
                     if go_to(notebook,"Censo NEAE") or go_to(notebook,"Protocolos reservados"):
@@ -101,7 +104,7 @@ def exercise(db,session,expected):
         raise AssertionError("\n".join(errors))
     if set(visited)!=expected:
         raise AssertionError("No se completó el recorrido.")
-    return {"role":session.role,"pages":visited,"expediente":detail}
+    return {"role":session.role,"pages":visited,"expediente":detail,"flujos":flows}
 def run():
     secret="Frase de prueba grafica del almacén"
     admin="Frase de prueba grafica administrador"
@@ -122,7 +125,7 @@ def run():
                 try: results.append(exercise(db,s,ORIENTADOR))
                 finally: logout(db,s)
             finally: db.close()
-    return {"ok":True,"profiles":results,"scope":"Montaje y navegación gráfica con datos sintéticos; no cubre todos los botones ni edición de formularios."}
+    return {"ok":True,"profiles":results,"scope":"Montaje, navegación y operaciones seleccionadas de actuación, seguimiento e informe con datos sintéticos; no cubre todos los formularios."}
 if __name__=="__main__":
     try:
         result=run()
