@@ -103,6 +103,20 @@ def exercise_flows(root,tabs,db):
         fields=[w for w in walk(editor) if isinstance(w,tk.Text)]
         if len(fields)!=4: raise AssertionError("Campos de entrevista inesperados.")
         for i,w in enumerate(fields,1): put(w,f"Contenido ficticio de auditoría {i}")
+        press(editor,"Redacción local")
+        assistant=window(root,"Redacción local · Sin conexión")
+        combo=only((w for w in walk(assistant) if isinstance(w,ttk.Combobox) and "Acuerdos" in w.cget("values")),"Selector de apartado")
+        put(combo,"Acuerdos")
+        root.update()
+        lb=only((w for w in walk(assistant) if isinstance(w,tk.Listbox)),"Lista de evidencias")
+        if lb.size()!=1: raise AssertionError("Evidencias de acuerdos inesperadas.")
+        lb.selection_set(0)
+        lb.event_generate("<<ListboxSelect>>")
+        root.update()
+        press(assistant,"Generar borrador local")
+        press(assistant,"Insertar en apartado")
+        root.update()
+        if assistant.winfo_exists(): raise AssertionError("Asistente no cerrado.")
         press(editor,"Guardar y revisar")
         root.update()
         if editor.winfo_exists(): raise AssertionError("El editor no se cerró.")
@@ -110,6 +124,10 @@ def exercise_flows(root,tabs,db):
         report=get_report(db,1,rid)
         if report["estado"]!="revisado" or len(report["contenido"]["campos"])!=4:
             raise AssertionError("Informe no revisado o incompleto.")
+        meta=report["contenido"].get("redaccion_local",{}).get("Acuerdos",{})
+        if len(meta.get("fuentes",[]))!=1 or "Acuerdo de prueba" not in report["contenido"]["campos"]["Acuerdos"]:
+            raise AssertionError("No se guardó la redacción local con su evidencia.")
+        results.append("Redacción local: selección, vista previa, inserción y trazabilidad")
         results.append("Creación, edición y revisión de informe")
         with TemporaryDirectory(prefix="orienta-export-") as tmp:
             for fmt,label,magic in (("pdf","PDF",b"%PDF"),("docx","Word",b"PK"),("odt","ODT / Writer",b"PK")):
