@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.16 — permisos y auditoría individual de demostración
+## Estado: 0.17 — asistentes de cumplimentación de anexos oficiales
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -253,3 +253,11 @@ IMPORTANTE: cambia el comportamiento de las cuentas existentes. El administrador
 - El historial técnico original audit_demo sigue existiendo. La nueva auditoría no es inmutable ni certificada; una persona con acceso directo al archivo cifrado y su clave o capacidad de modificar el programa puede eludir los controles. El administrador conserva acceso a metadatos de actividad, no al contenido del expediente mediante el escritorio. El modo temporal sigue siendo una demostración separada sin permisos.
 - Queda pendiente el control por alumno/grupo asignado, roles de jefatura, tutoría, apoyo y dirección, auditoría completa de lecturas, política de conservación y gestión institucional de la clave. Los comandos de copia/restauración todavía requieren solo la frase del almacén; no están sujetos a los permisos del escritorio.
 - Esquema interno 10: tabla de accesos y disparadores de atribución. Hacer copia cifrada antes de abrir un almacén anterior. Pruebas: `python -m unittest -v test_permisos` (9 casos programados con SQLite en memoria). La compatibilidad efectiva con SQLCipher y Windows está pendiente. No utilizar expedientes reales.
+
+
+## Fase 0.17
+Cotejo visual y textual el 10/12/2026 de los anexos EOEP VIII y Diversidad 3A, 3B y 3C, publicados en los índices oficiales del curso 2026-2027. Los tres anexos de diversidad pertenecen a la resolución 584/2026 de 24/04/2026. Los originales se conservan sin cambios en la biblioteca pública.
+
+Desde Expediente → Informes internos → Anexo auxiliar se puede crear una ficha preparatoria ficticia, con identificación y matrícula recuperadas del expediente, campos específicos y procedencia del anexo. Los tres modelos DIV se limitan a ESO y todos al curso 2026-2027. Para 3B se puede seleccionar expresamente una valoración de competencias existente de la misma matrícula, anterior o igual a la fecha del informe, o introducir niveles manualmente. La incorporación a primer o segundo año es una elección manual, no un cálculo. En el consentimiento la opción comienza vacía, puede quedar pendiente y ninguna selección acredita consentimiento real. El segundo representante no se inventa; su ausencia deberá comprobarse por el procedimiento del centro. Los identificadores son de prueba DEMO-, no DNI reales. No se asignan firmas, acuerdos ni números de registro de entrada.
+
+Se mantienen borradores, revisión y exportación PDF/DOCX/ODT con advertencia de modelo auxiliar no oficial. Los documentos no son reproducciones fieles ni PDF oficiales cumplimentados; no incorporan los sellos, las cláusulas completas ni las firmas o CSV de los originales. Se debe consultar y tramitar el original por el procedimiento autorizado. La revisión de la ficha solo confirma campos de prueba. No se modifica el esquema 10 ni se añaden tablas: se usan informes_demo y su auditoría existente. Se amplía el editor con desplazamiento y opciones cerradas. Ocho pruebas nuevas: python -m unittest -v test_formularios_aux. Pendiente verificar ejecución integral y Windows/SQLCipher. Pendientes: informe psicopedagógico, preinforme, dictamen, acta curricular y demás modelos, integración fiel de originales, catálogo FP y seguridad. No usar datos reales.
