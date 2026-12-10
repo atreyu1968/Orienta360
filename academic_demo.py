@@ -18,6 +18,7 @@ from neae import install as install_neae
 from protocolos import install as install_protocolos
 from asistencia import install as install_asistencia
 from vocacion import install as install_vocacion
+from tutoria import install as install_tutoria
 
 FIELDS = ("cial", "nombre", "apellidos")
 MAX_ROWS = 5000
@@ -44,6 +45,7 @@ def initialise_demo(db):
     install_protocolos(db)
     install_asistencia(db)
     install_vocacion(db)
+    install_tutoria(db)
     db.executescript("""
     INSERT INTO cursos_academicos VALUES (1,2026,2027,'activo'),(2,2027,2028,'planificado');
     INSERT INTO ensenanzas VALUES (1,'ESO','ESO','ESO',NULL),(2,'FPGM','GA','Gestión Administrativa','Administración y Gestión'),(3,'FPGS','AF','Administración y Finanzas','Administración y Gestión');
