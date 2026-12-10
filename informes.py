@@ -3,7 +3,7 @@ import json
 from datetime import date
 from expediente import clean, iso
 from solicitudes import active_enrolment
-from configuracion import centre
+from configuracion import centre,profile
 import formularios_aux as aux
 import psicopedagogia_aux as psi
 import orientacion_aux as ori
@@ -63,6 +63,8 @@ def new_report(db,aid,course,day,code,values,source_action=None,competency_id=No
             prefill,provenance=ori.context(db,aid,course,mid,day,code,competency_id,previous_id,reuse_references)
             values.update(prefill)
             payload.update(provenance,fuente_auxiliar=ori.metadata(code))
+            if code in ori.CO:
+                payload["nacimiento"]=profile(db,aid)[2]
         elif code in psi.MODELS:
             if source_action is not None or competency_id is not None:
                 raise ValueError("Origen no aplicable a esta guía.")
@@ -115,6 +117,7 @@ def sections(report):
     return [
       *(([("Centro", p["centro"]["denominacion"]+" | "+p["centro"]["codigo"]),("Profesional de referencia (sin firma)",p["centro"]["profesional"])]) if "centro" in p else []),
       ("Identificación",f"{p['apellidos']}, {p['nombre']} | CIAL: {p['cial']}"),
+      *(([("Fecha de nacimiento",p["nacimiento"] or "No consta; comprobar antes de trasladar al original")]) if "nacimiento" in p else []),
       ("Matrícula",f"{p['curso']} | {p['nivel']}.º {p['ensenanza']} | Grupo {p['grupo']} | {p['turno']}"),
       ("Registro",f"{report['codigo']} · modelo interno v{report['version']} · informe {report['id']} · {report['fecha']} · {report['estado']}"),
       *(([("Actuación de origen",str(p["origen_actuacion"]))]) if "origen_actuacion" in p else []),
