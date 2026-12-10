@@ -2,10 +2,13 @@ import unittest
 from io import BytesIO
 from hashlib import sha256
 from copy import deepcopy
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import A4
 import pypdfium2 as pdfium
-from anexo_visual import render,values,CODE
+from anexo_visual import render,values,CODE,load_original,APPROVED_SOURCE_SHA256
 from configuracion import COMPETENCIAS
 
 def fixture():
@@ -46,6 +49,15 @@ class VisualTests(unittest.TestCase):
                 self.assertNotIn("CERTIFICACION FICTICIA",text)
             finally: page.close()
         finally: doc.close()
+    def test_unreviewed_original_blocked(self):
+        data=fixture()
+        with TemporaryDirectory() as tmp:
+            path=Path(tmp)/"source.pdf"
+            path.write_bytes(data)
+            with patch("anexo_visual.versions",return_value=[({"sha256":sha256(data).hexdigest()},path)]):
+                with self.assertRaisesRegex(ValueError,"no cotejada"): load_original(tmp)
+    def test_reviewed_source_hash_shape(self):
+        self.assertRegex(APPROVED_SOURCE_SHA256,r"^[0-9a-f]{64}$")
     def test_wrong_hash(self):
         with self.assertRaises(ValueError): render(fixture(),"0"*64,report())
     def test_draft(self):
