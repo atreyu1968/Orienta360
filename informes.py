@@ -8,6 +8,7 @@ import formularios_aux as aux
 import psicopedagogia_aux as psi
 import orientacion_aux as ori
 import vocacion as voc
+from redaccion_local import merge_provenance
 
 TABLES=("informes_demo",)
 TEMPLATES={
@@ -104,7 +105,7 @@ def get(db,aid,rid):
     if not row:
         raise ValueError("Informe inexistente.")
     return dict(fecha=row[0],codigo=row[1],estado=row[2],contenido=json.loads(row[3]),revision=row[4],version=row[5],curso_id=row[6],id=rid)
-def update(db,aid,rid,revision,values,review=False):
+def update(db,aid,rid,revision,values,review=False,narrative=None):
     with db:
         db.execute("BEGIN IMMEDIATE")
         report=get(db,aid,rid)
@@ -116,7 +117,10 @@ def update(db,aid,rid,revision,values,review=False):
             aux.validate(report["codigo"],values,review)
         elif review and not all(values.values()):
             raise ValueError("Complete todos los campos antes de revisar.")
+        provenance=merge_provenance(db,aid,report,values,narrative)
         report["contenido"]["campos"]=values
+        if provenance: report["contenido"]["redaccion_local"]=provenance
+        else: report["contenido"].pop("redaccion_local",None)
         db.execute("UPDATE informes_demo SET contenido=?,revision=revision+1,estado=? WHERE id=?",
           (json.dumps(report["contenido"],ensure_ascii=False),"revisado" if review else "borrador",rid))
 def sections(report):
