@@ -12,6 +12,7 @@ Invoke-Checked $Python @("-m","pip","install","--only-binary=:all:","-r","requir
 Invoke-Checked $Python @("-m","pip","check")
 Invoke-Checked $Python @("-m","compileall","-q",".")
 Invoke-Checked $Python @("-m","unittest","-v")
+Invoke-Checked $Python @("auditoria_ui.py")
 Invoke-Checked $Python @("-m","PyInstaller","--noconfirm","--clean","--onedir","--windowed","--noupx","--name","Orienta360","--add-data","schema.sql;.","--collect-all","sqlcipher3","--collect-all","pypdfium2","--collect-all","pypdfium2_raw","--collect-all","docx","--collect-all","reportlab","--copy-metadata","sqlcipher3","--copy-metadata","pypdfium2","--copy-metadata","python-docx","--copy-metadata","reportlab","lanzador.py")
 $report = Join-Path $PWD "build-smoke.json"
 if (Test-Path $report) { Remove-Item -LiteralPath $report }
