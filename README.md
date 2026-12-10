@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.15 — autenticación individual local de demostración
+## Estado: 0.16 — permisos y auditoría individual de demostración
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -240,3 +240,16 @@ En el modo cifrado, abrir requiere dos secretos distintos: frase de paso SQLCiph
 - Los perfiles administrador y orientador **todavía comparten acceso completo a los módulos de demostración**; únicamente la gestión de cuentas está reservada al administrador. No es un control de acceso de producción. Quien conozca la clave SQLCipher y pueda acceder al fichero o al código podría eludir las comprobaciones de la aplicación. Copia/restauración siguen requiriendo solo la frase del almacén y conservan sus cuentas y verificadores.
 - El modo temporal `python orienta360.py` sigue siendo independiente, sin autenticación, y no abre almacenes persistentes.
 - Esquema interno 9: tres nuevas tablas, migración desde 1–8 y registro técnico de modificaciones. Hacer copia cifrada antes de actualizar. Pruebas: `python -m unittest -v test_autenticacion` (12 casos programados). Validación integral y Windows pendientes. Exclusivamente datos ficticios.
+
+
+## Fase 0.16: separación de perfiles y auditoría
+IMPORTANTE: cambia el comportamiento de las cuentas existentes. El administrador inicial deja de acceder a los expedientes desde el escritorio. Desde el comando usuarios, crear una cuenta de perfil orientador para trabajar con los módulos educativos.
+
+- Administrador técnico: biblioteca pública, configuración institucional de prueba, consulta de los últimos 500 eventos de auditoría (fecha, ID de usuario, tipo, recurso, ID interno y formato). Gestión de cuentas mediante el comando usuarios.
+- Orientador: gestión académica, expedientes, solicitudes, medidas, agenda, informes y memoria. Puede consultar la configuración institucional que requieren los informes, pero no modificarla ni acceder a credenciales, sesiones o registro global de auditoría.
+- El escritorio cifrado instala un autorizador SQL de lista permitida por perfil sobre la conexión de trabajo y rechaza operaciones no autorizadas, DDL, ATTACH y PRAGMA. Si el motor no soporta el autorizador, no se abre el escritorio. Las operaciones de inicialización, autenticación, migración y copia se realizan fuera de este contexto.
+- La tabla accesos_demo registra altas, modificaciones y eliminaciones de registros educativos y configuración mediante disparadores transaccionales con el identificador de usuario de la sesión. Las modificaciones revertidas no quedan como cambios efectuados.
+- Registro explícito de consultas de grupo, historial, selección de expediente, apertura/vista previa de informes y adjuntos de prueba; las exportaciones individuales e institucionales registran intento y finalización, formato e ID del documento, sin guardar ruta, texto, contraseña o token. La escritura de un fichero y su evento posterior no son una única transacción; si falla el registro posterior puede existir un fichero ya exportado. No se audita cada consulta SQL ni toda lectura de una lista; puede haber eventos repetidos por refresco. Las acciones anteriores a 0.16 no se atribuyen retroactivamente.
+- El historial técnico original audit_demo sigue existiendo. La nueva auditoría no es inmutable ni certificada; una persona con acceso directo al archivo cifrado y su clave o capacidad de modificar el programa puede eludir los controles. El administrador conserva acceso a metadatos de actividad, no al contenido del expediente mediante el escritorio. El modo temporal sigue siendo una demostración separada sin permisos.
+- Queda pendiente el control por alumno/grupo asignado, roles de jefatura, tutoría, apoyo y dirección, auditoría completa de lecturas, política de conservación y gestión institucional de la clave. Los comandos de copia/restauración todavía requieren solo la frase del almacén; no están sujetos a los permisos del escritorio.
+- Esquema interno 10: tabla de accesos y disparadores de atribución. Hacer copia cifrada antes de abrir un almacén anterior. Pruebas: `python -m unittest -v test_permisos` (9 casos programados con SQLite en memoria). La compatibilidad efectiva con SQLCipher y Windows está pendiente. No utilizar expedientes reales.
