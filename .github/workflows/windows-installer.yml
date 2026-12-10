@@ -35,6 +35,7 @@ jobs:
           path: |
             build-windows.log
             build-smoke.json
+            auditoria-ui.json
           if-no-files-found: warn
           retention-days: 7
       - name: Guardar instalador de demostración
