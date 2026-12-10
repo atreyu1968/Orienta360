@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.6 — demostración persistente cifrada
+## Estado: 0.7 — expediente individual y actuaciones de demostración
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -122,3 +122,18 @@ D: es un ejemplo: adaptar a un soporte local autorizado. Se verifica la clave, v
 
 ## Pruebas y restricciones
 `python -m unittest -v test_secure` cubre persistencia, rechazo de clave, registro de modificaciones, copia/restauración, exclusión de sesiones y prevención de sobrescritura. Resultados de Windows y del bloqueo gráfico pendientes de confirmar. La frase de paso protege la apertura de la base, pero no identifica usuarios individuales. No existe aún recuperación de credenciales, gestión institucional de claves, política de permisos por perfil, cifrado de adjuntos, auditoría de lecturas, instalador firmado ni aprobación para tratar datos reales. El catálogo oficial continúa pendiente de descarga y revisión individual.
+
+
+## Fase 0.7: expediente individual
+Desde Cursos y alumnado, seleccionar un alumno y pulsar «Expediente individual», hacer doble clic en una fila o abrir el expediente sin selección para usar el buscador global por CIAL o nombre.
+- Historial de matrículas de todos los años.
+- Actuaciones filtrables por curso, tipo registrado, fecha, estado, objetivo y próxima revisión.
+- Alta de entrevistas de alumnado, familias y profesorado, valoraciones, asesoramiento, medidas educativas, orientación académica/profesional, apoyo FEOE y seguimiento.
+- Campos de objetivo, resumen, acuerdos y fecha opcional de revisión. Nueva actuación vinculada a la única matrícula válida en la fecha del curso activo.
+- Seguimientos cronológicos y cierre explícito. No se permite añadir seguimientos a actuaciones cerradas ni a cursos cerrados. No se borran registros.
+- La ficha no es un informe psicopedagógico oficial. Los campos libres son solo para ejemplos ficticios. Aún no dispone de familiares/contactos, documentos adjuntos, edición de actuaciones, agenda integrada, solicitudes ni exportación.
+- Los datos de las nuevas tablas se cifran y auditan en el modo persistente; en el modo temporal se pierden al salir. No existe aún autorización individual ni auditoría de lecturas.
+
+## Actualización del almacén de demostración
+Antes de abrir una base creada con la 0.6, realizar una copia cifrada con el comando copia. La versión 0.7 migra automáticamente el esquema interno 1 a 2 al abrir en una transacción, sin eliminar los datos existentes. Las operaciones de copia/restauración no migran el archivo de origen. Se conserva la compatibilidad de lectura para copiar el esquema 1. No se admite volver a abrir un almacén migrado con versiones antiguas; conservar la copia previa. Migración publicada pero pendiente de validación efectiva en Windows.
+Pruebas: `python -m unittest -v test_expediente` (incluye una prueba de migración que simula la estructura anterior con datos ficticios). No usar expedientes reales.
