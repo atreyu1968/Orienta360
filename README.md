@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.12 — medidas educativas y seguimiento auxiliar
+## Estado: 0.13 — panel de trabajo y agenda local
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -197,3 +197,14 @@ En Expediente individual → Medidas educativas:
 - Once pruebas nuevas: `python -m unittest -v test_diversidad`. Ejecución integral y pruebas gráficas pendientes de verificar. Exclusivamente datos ficticios.
 
 Siguientes prioridades: bandeja de trabajo y agenda, continuidad de medidas entre cursos, informes de apoyo desde registros, originales oficiales cumplimentables tras validación, memoria anual, autenticación individual, permisos, auditoría de accesos y exportaciones, instalador y pruebas de seguridad. 
+
+
+## Fase 0.13: inicio, agenda y bandeja de pendientes
+- Inicio y agenda: selector de curso, contadores calculados de solicitudes pendientes, informes en borrador, intervenciones abiertas, medidas activas, citas pendientes y revisiones vencidas.
+- Agenda y revisiones: fechas de intervención y medida consultadas directamente desde sus tablas, sin duplicar registros. Filtros hasta hoy (incluye vencidos), 7 días, 30 días o todo; opción de incluir citas manuales cerradas. Las revisiones se actualizan desde el expediente, no desde la agenda.
+- Bandeja de pendientes: solicitudes abiertas, informes borrador e intervenciones abiertas; acceso directo a la ficha del alumno. Actualizar para recuperar cambios realizados en otras ventanas.
+- Citas y tareas locales: fecha, hora, tipo, título, nota y alumno opcional. Se puede reprogramar, marcar realizada o cancelar con motivo. Conserva historial de cambios. Las citas de alumno exigen matrícula válida para esa fecha; las tareas generales no requieren alumno.
+- No hay sincronización, envío de correos, invitaciones, notificaciones del sistema, calendario externo ni detección de solapamientos horarios. La vista es una lista cronológica, no una cuadrícula mensual.
+- Esquema interno 7: dos nuevas tablas con auditoría técnica. Migración desde 1–6. Hacer copia cifrada previa. El modo temporal pierde cambios al cerrar.
+- Pruebas: `python -m unittest -v test_agenda` (9 casos programados). Solo datos ficticios. Pendiente verificar ejecución integral y Windows.
+Próxima fase: plan anual, memoria y estadísticas agregadas por curso; después completar formularios oficiales, autenticación, permisos, instalador y auditoría.
