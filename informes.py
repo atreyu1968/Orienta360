@@ -7,9 +7,11 @@ from configuracion import centre,profile
 import formularios_aux as aux
 import psicopedagogia_aux as psi
 import orientacion_aux as ori
+import vocacion as voc
 
 TABLES=("informes_demo",)
 TEMPLATES={
+ voc.CODE:("Informe individual de orientación vocacional",voc.FIELDS),
  "ORI-04":("Entrevista con el alumnado",("Motivo y objetivo","Información relevante","Acuerdos","Seguimiento")),
  "ORI-05":("Entrevista familiar",("Motivo","Información educativa relevante","Acuerdos","Seguimiento")),
  "ORI-13":("Plan individual de intervención",("Necesidades observadas","Objetivos","Actuaciones y responsables","Indicadores y revisión")),
@@ -45,7 +47,7 @@ def normalise(code,values):
     if code in aux.MODELS:
         aux.validate(code,values)
     return values
-def new_report(db,aid,course,day,code,values,source_action=None,competency_id=None,previous_id=None,reuse_references=False):
+def new_report(db,aid,course,day,code,values,source_action=None,competency_id=None,previous_id=None,reuse_references=False,guidance_id=None):
     values=normalise(code,values)
     with db:
         db.execute("BEGIN IMMEDIATE")
@@ -85,6 +87,11 @@ def new_report(db,aid,course,day,code,values,source_action=None,competency_id=No
         elif competency_id is not None:
             raise ValueError("Valoración no aplicable.")
         payload["centro"]=dict(zip(("denominacion","codigo","municipio","eoep","profesional"),centre(db)))
+        if guidance_id is not None:
+            if code!=voc.CODE or source_action is not None:
+                raise ValueError("Plan vocacional no aplicable.")
+            values,origin=voc.report_fields(db,aid,course,day,guidance_id)
+            payload.update(campos=values,plan_vocacional=origin)
         if source_action is not None:
             values,origin=action_fields(db,aid,course,day,code,source_action)
             payload.update(campos=values,origen_actuacion=origin)
@@ -127,6 +134,7 @@ def sections(report):
       *(([("Aviso psicopedagógico","Documento ficticio de trabajo. No identifica necesidades oficialmente, no emite dictamen, no autoriza escolarización ni sustituye la evaluación, las firmas o los visados exigibles.")]) if report["codigo"] in psi.MODELS else []),
       *(([("Informe comunicado de ejemplo",f"Registro {p['acta_informe']['id']} · {p['acta_informe']['fecha']} · revisión {p['acta_informe']['revision']}")]) if "acta_informe" in p else []),
       *(([("Referentes de origen",", ".join(map(str,p["referentes_origen"])))]) if "referentes_origen" in p else []),
+      *(([("Plan vocacional de origen",f"Registro {p['plan_vocacional']['id']} · fecha de corte {p['plan_vocacional']['fecha_corte']}")]) if "plan_vocacional" in p else []),
       *p["campos"].items()]
 def preview_text(report):
     return "DEMOSTRACIÓN — NO OFICIAL\n"+report["contenido"]["titulo"]+"\n\n"+"\n\n".join(k+"\n"+v for k,v in sections(report))
