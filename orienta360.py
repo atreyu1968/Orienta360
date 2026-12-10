@@ -1,7 +1,8 @@
-"""Orienta360 0.5: demostración con datos exclusivamente ficticios."""
+"""Orienta360 0.6: demostración con datos exclusivamente ficticios."""
 import tkinter as tk
 from tkinter import ttk, messagebox
 import webbrowser
+import time
 from academic_ui import mount
 
 from catalogo import CATALOG as RECORDS
@@ -14,18 +15,31 @@ def filtered(query, category):
             if (category == "Todas" or item[0] == category)
             and query in " ".join(item[:3]).casefold()]
 
-def main():
+def main(db=None, idle_seconds=300):
     root = tk.Tk()
     root.title("Orienta360 | Escritorio de demostración")
     root.geometry("1000x660")
     root.minsize(720, 500)
+    if db is not None:
+        root.title("Orienta360 | Demostración cifrada")
+        last=[time.monotonic()]
+        def activity(_event):
+            last[0]=time.monotonic()
+        for pattern in ("<KeyPress>","<ButtonPress>","<Motion>","<MouseWheel>"):
+            root.bind_all(pattern,activity,add="+")
+        def idle_check():
+            if time.monotonic()-last[0]>=idle_seconds:
+                root.destroy()
+            else:
+                root.after(1000,idle_check)
+        root.after(1000,idle_check)
     style = ttk.Style(root)
     style.configure("Treeview", rowheight=30)
     header = tk.Frame(root, bg="#24496c", padx=24, pady=18)
     header.pack(fill="x")
     tk.Label(header, text="Orienta360", font=("Segoe UI", 24, "bold"),
              fg="white", bg="#24496c").pack(anchor="w")
-    tk.Label(header, text="Canarias · Escritorio 0.4",
+    tk.Label(header, text=("Canarias · Escritorio 0.6 · DEMO CIFRADA" if db is not None else "Canarias · Escritorio 0.6 · DEMO TEMPORAL"),
              font=("Segoe UI", 11), fg="white", bg="#24496c").pack(anchor="w")
     tabs = ttk.Notebook(root)
     tabs.pack(fill="both", expand=True)
@@ -33,7 +47,7 @@ def main():
     area = ttk.Frame(tabs, padding=18)
     tabs.add(academic, text="Cursos y alumnado (demo)")
     tabs.add(area, text="Biblioteca documental")
-    mount(academic)
+    mount(academic,db)
     ttk.Label(area, text="Demostración sin datos personales. Originales pendientes de revisión.",
               wraplength=670).pack(anchor="w", pady=(0, 12))
     filters = ttk.Frame(area)
@@ -80,7 +94,9 @@ def main():
         elif messagebox.askyesno("Consulta externa", "Se abrirá la fuente pública en el navegador. ¿Continuar?"):
             webbrowser.open(url)
     ttk.Button(bottom, text="Consultar fuente pública", command=open_source).pack(side="left")
-    ttk.Button(bottom, text="Salir", command=root.destroy).pack(side="right")
+    ttk.Button(bottom, text="Cerrar sesión" if db is not None else "Salir", command=root.destroy).pack(side="right")
+    if db is not None:
+        ttk.Button(header,text="Bloquear y cerrar sesión",command=root.destroy).pack(anchor="e")
     query.trace_add("write", refresh)
     category.trace_add("write", refresh)
     tree.bind("<<TreeviewSelect>>", details)
