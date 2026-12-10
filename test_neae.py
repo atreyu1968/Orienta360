@@ -45,7 +45,10 @@ class NeaeTests(unittest.TestCase):
     def test_agenda(self):
         nid=self.create()
         self.assertEqual(worklist(self.db,1,"2026-11-30"),[])
-        self.assertEqual(worklist(self.db,1)[0][2],"Revisión NEAE")
+        aviso=worklist(self.db,1)[0]
+        self.assertEqual(aviso[2],"Revisión NEAE")
+        self.assertIsNone(aviso[4])
+        self.assertEqual(aviso[5],"")
         self.assertEqual(dashboard(self.db,1,"2026-12-02")["Revisiones vencidas"],1)
         update(self.db,1,nid,"2026-12-01","Cierre ficticio","cerrado",external="DEMO-001",
           needs="Necesidad ficticia",response="Apoyo ficticio",owner="FICTICIO PROFESIONAL")
