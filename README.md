@@ -201,10 +201,12 @@ Siguientes prioridades: bandeja de trabajo y agenda, continuidad de medidas entr
 
 ## Fase 0.13: inicio, agenda y bandeja de pendientes
 - Inicio y agenda: selector de curso, contadores calculados de solicitudes pendientes, informes en borrador, intervenciones abiertas, medidas activas, citas pendientes y revisiones vencidas.
-- Agenda y revisiones: fechas de intervención y medida consultadas directamente desde sus tablas, sin duplicar registros. Filtros hasta hoy (incluye vencidos), 7 días, 30 días o todo; opción de incluir citas manuales cerradas. Las revisiones se actualizan desde el expediente, no desde la agenda.
+- Agenda y revisiones: fechas de intervención y medida consultadas directamente desde sus tablas, sin duplicar registros. Filtros hasta hoy (incluye vencidos), 7 días, 30 días o todo; opción de incluir citas manuales cerradas. Las revisiones se actualizan desde el expediente, no desde la agenda. Al añadir un seguimiento de actuación, se puede mantener, reprogramar o retirar su próxima revisión explícitamente.
 - Bandeja de pendientes: solicitudes abiertas, informes borrador e intervenciones abiertas; acceso directo a la ficha del alumno. Actualizar para recuperar cambios realizados en otras ventanas.
 - Citas y tareas locales: fecha, hora, tipo, título, nota y alumno opcional. Se puede reprogramar, marcar realizada o cancelar con motivo. Conserva historial de cambios. Las citas de alumno exigen matrícula válida para esa fecha; las tareas generales no requieren alumno.
 - No hay sincronización, envío de correos, invitaciones, notificaciones del sistema, calendario externo ni detección de solapamientos horarios. La vista es una lista cronológica, no una cuadrícula mensual.
 - Esquema interno 7: dos nuevas tablas con auditoría técnica. Migración desde 1–6. Hacer copia cifrada previa. El modo temporal pierde cambios al cerrar.
-- Pruebas: `python -m unittest -v test_agenda` (9 casos programados). Solo datos ficticios. Pendiente verificar ejecución integral y Windows.
+- Pruebas: `python -m unittest -v test_agenda` (10 casos programados). Solo datos ficticios. Pendiente verificar ejecución integral y Windows.
 Próxima fase: plan anual, memoria y estadísticas agregadas por curso; después completar formularios oficiales, autenticación, permisos, instalador y auditoría.
+
+Validación de esta fase: la ejecución 48659677619 de GitHub Actions figura como fallida, sin trabajos devueltos por la consulta. La clonación local tampoco ha sido posible por resolución DNS. No se dispone de una batería de pruebas superada.
