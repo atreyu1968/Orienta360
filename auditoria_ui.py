@@ -14,6 +14,7 @@ from autenticacion import bootstrap,authenticate,add_user,logout
 from navegacion import go_to
 from auditoria_flujos import exercise_flows
 from auditoria_modulos import exercise_modules
+from auditoria_apoyos import exercise_support
 import orienta360
 
 ORIENTADOR={"Inicio y agenda","Cursos y alumnado (demo)","Biblioteca documental","Originales oficiales","Censo NEAE",
@@ -84,6 +85,7 @@ def exercise(db,session,expected):
                     flows.extend(exercise_flows(root,tabs,db))
                     win.destroy()
                     flows.extend(exercise_modules(root,notebook,db))
+                    flows.extend(exercise_support(root,notebook,db))
                 else:
                     if go_to(notebook,"Censo NEAE") or go_to(notebook,"Protocolos reservados"):
                         raise AssertionError("Acceso no autorizado visible.")
@@ -127,7 +129,7 @@ def run():
                 try: results.append(exercise(db,s,ORIENTADOR))
                 finally: logout(db,s)
             finally: db.close()
-    return {"ok":True,"profiles":results,"scope":"Montaje, navegación y operaciones seleccionadas de actuación, informes, importación, asistencia, orientación, protocolos, tutoría y coordinación; solo datos sintéticos."}
+    return {"ok":True,"profiles":results,"scope":"Montaje, navegación y operaciones seleccionadas de actuación, informes, importación, asistencia, orientación, protocolos, tutoría, coordinación, evaluación psicopedagógica auxiliar, competencias y NEAE; solo datos sintéticos."}
 if __name__=="__main__":
     try:
         result=run()
