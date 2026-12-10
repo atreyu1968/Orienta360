@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.9 — informes internos y exportación PDF, DOCX y ODT
+## Estado: 0.10 — originales oficiales y reutilización de actuaciones
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -166,3 +166,10 @@ En Expediente individual → Informes internos:
 
 ## Pendientes
 Descargar y revisar los originales oficiales y su vigencia, mapear campos y firmas, respetar formatos exigidos por la Consejería, ampliar modelos internos, crear historial completo de versiones y auditoría de exportaciones, automatizar reutilización de datos de actuaciones, completar permisos y autenticación individual, agenda y memoria anual, instalador y validación de seguridad. No utilizar datos reales.
+
+
+## Fase 0.10
+Pestaña Originales oficiales: seis enlaces directos comprobados el 10/12/2026, correspondientes a EOEP V, VIII, IX y Diversidad 3A, 3B y 3C del curso 2026-2027. Descarga individual voluntaria; almacenamiento en LOCALAPPDATA\Orienta360\originales-publicos (Linux: ~/.local/share/Orienta360/originales-publicos). Se conservan versiones por SHA-256, URL y fecha, sin modificar los PDF originales. Abrir copia local consulta la versión más reciente cuya huella coincide; usa el visor del sistema. La descarga es síncrona y puede bloquear temporalmente la interfaz. La huella no certifica firma electrónica, autenticidad jurídica o vigencia. No hay descarga automática ni se han incluido los PDF binarios en GitHub. Revisar los originales y su ámbito antes de convertirlos; el anexo V y IX requieren revisar las páginas restantes. No copiar los códigos de verificación o firmas de la resolución en documentos nuevos ni presumir consentimiento o idoneidad.
+
+En Expediente → Informes internos → Desde actuación, seleccionar una entrevista de alumnado o familia o asesoramiento docente del curso activo. Se reutilizan objetivo, resumen, acuerdos y fecha de revisión como borrador editable, con identificación de actuación de origen. No se incluyen automáticamente notas de seguimiento ni se emiten conclusiones. Se mantienen los tres formatos PDF, DOCX y ODT, con la advertencia de exportación en claro.
+No cambia el esquema 4. Pruebas nuevas: `python -m unittest -v test_originales` (red simulada, no prueba descarga real). Sigue pendiente validar la ejecución completa, reproducir fielmente formularios oficiales, completar autenticación, permisos, agenda, memoria e instalador. Solo datos ficticios.
