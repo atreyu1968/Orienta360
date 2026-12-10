@@ -6,6 +6,7 @@ from expediente import clean
 from configuracion import COMPETENCIAS,LEVELS
 from originales import source
 import psicopedagogia_aux as psi
+import orientacion_aux as ori
 
 COMMON=("Director/a (ficticio)","Representante legal (ficticio)","DNI de prueba","Domicilio de notificación ficticio","Lugar de firma previsto")
 MODELS={
@@ -15,17 +16,22 @@ MODELS={
  "AUX-DIV-3C":("Ficha preparatoria — acuerdo PDC",COMMON+("Año de PDC acordado",))
 }
 MODELS.update(psi.MODELS)
+MODELS.update(ori.MODELS)
 CHOICES={"Opción comunicada para el ejemplo":("Pendiente","Consiente","No consiente"),
          "Año de PDC determinado por equipo docente":("Primer año","Segundo año"),
          "Año de PDC acordado":("Primer año","Segundo año"),
          **{k:LEVELS for k in COMPETENCIAS}}
 def metadata(code):
+    if code in ori.MODELS:
+        return ori.metadata(code)
     if code in psi.MODELS:
         return psi.metadata(code)
     annex=code.removeprefix("AUX-")
     return {"anexo":annex,"url":source(annex),"curso_fuente":"2026-2027",
             "cotejo":"2026-12-10","estado":"Ficha auxiliar; original y firma pendientes"}
 def validate(code,values,review=False):
+    if code in ori.MODELS:
+        ori.validate(code,values,review)
     for k,v in values.items():
         if k in CHOICES and v and v not in CHOICES[k]:
             raise ValueError("Opción no reconocida: "+k)
@@ -43,6 +49,8 @@ def validate(code,values,review=False):
             optional=set()
         if any(not v for k,v in values.items() if k not in optional):
             raise ValueError("Complete los campos requeridos.")
+def options(code,key):
+    return (ori.choices(code,key) if code in ori.MODELS else ()) or CHOICES.get(key,())
 def context(db,aid,course,mid,day,code,competency_id=None):
     if code in psi.MODELS:
         raise ValueError("Utilice el contexto psicopedagógico específico.")
