@@ -127,8 +127,8 @@ def open_expediente(parent,db,initial=None):
             messagebox.showinfo("Seguimiento","Seleccione una actuación.",parent=win)
             return
         iid=int(sel[0])
-        dialog(win,"Seguimiento ficticio",[("Fecha AAAA-MM-DD",date.today().isoformat(),None),("Nota","",None),("Cerrar actuación","No",["No","Sí"])],
-               lambda v:follow_up(db,aid,iid,v["Fecha AAAA-MM-DD"],v["Nota"],v["Cerrar actuación"]=="Sí"),refresh_actions)
+        dialog(win,"Seguimiento ficticio",[("Fecha AAAA-MM-DD",date.today().isoformat(),None),("Nota","",None),("Cerrar actuación","No",["No","Sí"]),("Cambiar próxima revisión","No",["No","Sí"]),("Próxima fecha (vacía para retirar)","",None)],
+               lambda v:follow_up(db,aid,iid,v["Fecha AAAA-MM-DD"],v["Nota"],v["Cerrar actuación"]=="Sí",v["Próxima fecha (vacía para retirar)"] if v["Cambiar próxima revisión"]=="Sí" else None),refresh_actions)
     bar=ttk.Frame(actions)
     bar.pack(fill="x")
     ttk.Button(bar,text="Nueva actuación",command=add).pack(side="left")
