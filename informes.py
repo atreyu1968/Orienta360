@@ -4,6 +4,7 @@ from datetime import date
 from expediente import clean, iso
 from solicitudes import active_enrolment
 from configuracion import centre
+import formularios_aux as aux
 
 TABLES=("informes_demo",)
 TEMPLATES={
@@ -29,6 +30,8 @@ def install(db):
     )""")
     db.execute("CREATE INDEX IF NOT EXISTS informes_alumno ON informes_demo(alumno_id,curso_id,fecha)")
 def fields(code):
+    if code in aux.MODELS:
+        return aux.MODELS[code][1]
     if code not in TEMPLATES:
         raise ValueError("Modelo oficial o no implementado: no se permite generar un sustituto.")
     return TEMPLATES[code][1]
@@ -36,8 +39,11 @@ def normalise(code,values):
     keys=fields(code)
     if set(values)!=set(keys):
         raise ValueError("Campos incompatibles con la plantilla.")
-    return {k:clean(values[k],4000) for k in keys}
-def new_report(db,aid,course,day,code,values,source_action=None):
+    values={k:clean(values[k],4000) for k in keys}
+    if code in aux.MODELS:
+        aux.validate(code,values)
+    return values
+def new_report(db,aid,course,day,code,values,source_action=None,competency_id=None):
     values=normalise(code,values)
     with db:
         db.execute("BEGIN IMMEDIATE")
@@ -46,7 +52,17 @@ def new_report(db,aid,course,day,code,values,source_action=None):
           FROM matriculas m JOIN alumnado a ON a.id=m.alumno_id JOIN cursos_academicos c ON c.id=m.curso_id
           JOIN grupos g ON g.id=m.grupo_id JOIN ensenanzas e ON e.id=g.ensenanza_id WHERE m.id=?""",(mid,)).fetchone()
         payload=dict(zip(("cial","nombre","apellidos","curso","ensenanza","nivel","grupo","turno"),row))
-        payload.update(titulo=TEMPLATES[code][0],campos=values)
+        payload.update(titulo=(aux.MODELS if code in aux.MODELS else TEMPLATES)[code][0],campos=values)
+        if code in aux.MODELS:
+            if source_action is not None:
+                raise ValueError("Origen de actuación no aplicable.")
+            prefill,origin=aux.context(db,aid,course,mid,day,code,competency_id)
+            values.update(prefill)
+            payload["fuente_auxiliar"]=aux.metadata(code)
+            if origin:
+                payload["valoracion_origen"]=origin
+        elif competency_id is not None:
+            raise ValueError("Valoración no aplicable.")
         payload["centro"]=dict(zip(("denominacion","codigo","municipio","eoep","profesional"),centre(db)))
         if source_action is not None:
             values,origin=action_fields(db,aid,course,day,code,source_action)
@@ -68,7 +84,9 @@ def update(db,aid,rid,revision,values,review=False):
         if state!="activo" or report["estado"]!="borrador" or report["revision"]!=revision:
             raise ValueError("El informe no es editable o ha cambiado.")
         values=normalise(report["codigo"],values)
-        if review and not all(values.values()):
+        if report["codigo"] in aux.MODELS:
+            aux.validate(report["codigo"],values,review)
+        elif review and not all(values.values()):
             raise ValueError("Complete todos los campos antes de revisar.")
         report["contenido"]["campos"]=values
         db.execute("UPDATE informes_demo SET contenido=?,revision=revision+1,estado=? WHERE id=?",
@@ -81,6 +99,8 @@ def sections(report):
       ("Matrícula",f"{p['curso']} | {p['nivel']}.º {p['ensenanza']} | Grupo {p['grupo']} | {p['turno']}"),
       ("Registro",f"{report['codigo']} · modelo interno v{report['version']} · informe {report['id']} · {report['fecha']} · {report['estado']}"),
       *(([("Actuación de origen",str(p["origen_actuacion"]))]) if "origen_actuacion" in p else []),
+      *(([("Fuente del modelo",p["fuente_auxiliar"]["anexo"]+" | "+p["fuente_auxiliar"]["curso_fuente"]+" | "+p["fuente_auxiliar"]["url"]),("Advertencia","Ficha preparatoria ficticia. No sustituye el original, no acredita consentimiento, acuerdo, idoneidad ni firma. Verificar y tramitar el documento oficial por el procedimiento del centro.")]) if "fuente_auxiliar" in p else []),
+      *(([("Valoración de origen",str(p["valoracion_origen"]["id"])+" | "+p["valoracion_origen"]["fecha"])]) if "valoracion_origen" in p else []),
       *p["campos"].items()]
 def preview_text(report):
     return "DEMOSTRACIÓN — NO OFICIAL\n"+report["contenido"]["titulo"]+"\n\n"+"\n\n".join(k+"\n"+v for k,v in sections(report))
