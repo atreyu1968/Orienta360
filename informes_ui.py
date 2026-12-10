@@ -10,6 +10,8 @@ from informes import TEMPLATES,fields,new_report,listing,get,update,preview_text
 from catalogo import CATALOG
 import formularios_aux as aux
 import psicopedagogia_aux as psi
+from redaccion_ui import open_assistant
+from redaccion_local import eligible
 
 def mount(tabs,db,selected):
     frame=ttk.Frame(tabs,padding=10)
@@ -51,6 +53,7 @@ def mount(tabs,db,selected):
         canvas.bind("<Configure>",lambda e:canvas.itemconfigure(item,width=e.width))
         widgets={}
         choices={}
+        pending={}
         for key in fields(report["codigo"]):
             ttk.Label(body,text=key).pack(anchor="w")
             options=aux.options(report["codigo"],key) if report["codigo"] in aux.MODELS else ()
@@ -75,9 +78,15 @@ def mount(tabs,db,selected):
                 refresh()
             except Exception as exc:
                 messagebox.showerror("Informe",str(exc),parent=win)
+        def insert(key,text,spec):
+            widgets[key].delete("1.0","end")
+            widgets[key].insert("1.0",text)
+            pending[key]=spec
         buttons=ttk.Frame(win,padding=8)
         buttons.pack(fill="x")
         if report["estado"]=="borrador":
+            if any(eligible(report["codigo"],k) for k in widgets):
+                ttk.Button(buttons,text="Redacción local",command=lambda:open_assistant(win,widgets,insert,db,aid,report)).pack(side="left",padx=5)
             ttk.Button(buttons,text="Guardar borrador",command=save).pack(side="left")
             ttk.Button(buttons,text="Guardar y revisar",command=lambda:save(True)).pack(side="left",padx=5)
         ttk.Button(buttons,text="Cerrar",command=win.destroy).pack(side="right")
