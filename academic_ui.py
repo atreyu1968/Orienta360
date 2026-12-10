@@ -5,12 +5,14 @@ from pathlib import Path
 from academic_admin_ui import new_year, choose_active, new_teaching, group_editor, transfer_dialog
 from academic_demo import open_demo, group_list, roster, history, parse_csv, preview, apply_import, DEMO_CSV, MAX_BYTES
 
-def mount(parent):
-    db=open_demo()
-    parent.bind("<Destroy>",lambda e: db.close() if e.widget is parent else None,add="+")
+def mount(parent,db=None):
+    persistent=db is not None
+    if db is None:
+        db=open_demo()
+        parent.bind("<Destroy>",lambda e: db.close() if e.widget is parent else None,add="+")
     area=ttk.Frame(parent,padding=14)
     area.pack(fill="both",expand=True)
-    ttk.Label(area,text="DEMO: exclusivamente datos ficticios. Los cambios se eliminan al cerrar.",
+    ttk.Label(area,text=("DEMO CIFRADA: exclusivamente datos ficticios. Los cambios se conservan." if persistent else "DEMO: exclusivamente datos ficticios. Los cambios se eliminan al cerrar."),
               wraplength=680).pack(anchor="w",pady=(0,8))
     groups={ f"{row[0]} | "+" | ".join(map(str,row[1:])):row[0] for row in group_list(db)}
     selection=tk.StringVar(value=next(iter(groups)))
@@ -80,7 +82,7 @@ def mount(parent):
         buttons=ttk.Frame(win,padding=10)
         buttons.pack(fill="x")
         def confirm():
-            if not messagebox.askyesno("Confirmar","¿Aplicar el lote completo a la base temporal?",parent=win):
+            if not messagebox.askyesno("Confirmar","¿Aplicar el lote completo a la base de demostración?",parent=win):
                 return
             try:
                 n=apply_import(db,rows,gid,start,decisions)
