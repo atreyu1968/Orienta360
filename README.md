@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.2 — catálogo ampliado y banco de pruebas de cifrado
+## Estado: 0.3 — catálogo, pruebas de cifrado y modelo académico con CIAL
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -61,3 +61,14 @@ Descarga opcional de documentos públicos:
 El descargador detecta enlaces a formatos compatibles en los tres índices oficiales, limita el origen y tamaño, verifica firmas básicas y genera un manifiesto con URL, fecha y SHA-256. No ejecuta archivos ni modifica los originales; no equivale a validación de contenido, revisión de macros, antivirus o vigencia. Los enlaces no compatibles requieren descarga manual. Los originales descargados no se muestran todavía dentro de la interfaz ni se han incorporado al repositorio. No utilizar expedientes reales.
 
 Pruebas automatizadas previstas en GitHub Actions (Windows y Ubuntu); consultar resultados antes de considerar la versión validada. Instalador EXE pendiente.
+
+
+## Fase 0.3: cursos académicos y CIAL
+Se incorpora `schema.sql` como modelo relacional inicial y `test_academic.py` como pruebas sintéticas en memoria. Una instalación corresponde a un centro. Las enseñanzas, niveles, programas, modalidades, turnos y grupos son configurables.
+- CIAL: identificador oficial único, diez caracteres (A00A00000A); se conserva como texto. Puede quedar nulo provisionalmente, sin inventar códigos. La clave interna es estable incluso ante una rectificación verificada.
+- Los cursos académicos se gestionan por año de inicio y fin; solo uno puede estar activo. El cierre y la apertura automatizados quedan pendientes.
+- El historial de matrículas conserva cambios de grupo, promoción, repetición y cambios de enseñanza. Las intervenciones se vinculan al alumno y al año, y opcionalmente a la matrícula correspondiente.
+- El esquema impide CIAL duplicados, formatos incompatibles y referencias cruzadas incoherentes. La comprobación de formato no verifica que un CIAL exista en el directorio oficial.
+- Fuente: [Preguntas frecuentes del Directorio del Alumnado (Alisios)](https://www.gobiernodecanarias.org/educacion/Alisios/alisiosweb/code/faq/ListadoPreguntas.aspx?ap=1&id=126&idSub=0).
+- Pendiente: interfaz de cursos y grupos, importación local CSV con vista previa y detección de discrepancias por CIAL, gestión de periodos de matrícula, autorización, auditoría de rectificaciones, migraciones y conexión persistente SQLCipher. No se conecta a Pincel Ekade ni al directorio oficial.
+- Pruebas: `python -m unittest -v test_academic`. Usan SQLite en memoria sin información real; no prueban el cifrado. No se ha habilitado almacenamiento de expedientes en la interfaz.
