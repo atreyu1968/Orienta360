@@ -373,7 +373,7 @@ Esquema 15 sin cambios. Siete pruebas nuevas programadas (test_mantenimiento), i
 
 
 ## Fase 0.29: preparación del instalador Windows
-**Primer instalador de demostración compilado el 10/12/2026.** No firmado, pendiente de validación completa de instalación y seguridad. No es una versión de producción.
+**Primer instalador de demostración compilado el 10/12/2026.** No firmado; validación de instalación en Windows Server 2022 superada, auditoría gráfica y seguridad pendientes. No es una versión de producción.
 
 ### Compilar en un equipo Windows de desarrollo
 1. Obtener el código del repositorio. Usar Python 3.13 x64 y [Inno Setup 6](https://jrsoftware.org/isinfo.php), descargados de sus fuentes oficiales. No ejecutar como administrador.
@@ -400,4 +400,11 @@ Instalación por usuario, sin elevación solicitada, en %LOCALAPPDATA%\Programs\
 - [Diagnóstico](https://github.com/atreyu1968/Orienta360/actions/runs/48671460875/artifacts/16466759011), disponible durante 7 días.
 - Para ensayar en un equipo autorizado: extraer el ZIP, comparar Get-FileHash -Algorithm SHA256 del EXE con SHA256SUMS.txt, instalar solo si la política del centro lo permite y utilizar únicamente datos ficticios. El hash no acredita identidad del editor; no omitir alertas de seguridad. 
 - Desde el menú Inicio abrir Orienta360, crear almacén de prueba, configurar cuenta administradora con frase distinta, crear orientador, acceder con esta cuenta y comprobar un expediente ficticio. Cerrar sesión y comprobar copia/restauración a una ruta nueva.
-- Flujo separado Validate installer (Validar instalador DEMO 0.29): descarga este artefacto exacto, comprueba hash, instala, ejecuta autoprueba, reinstala la misma versión y desinstala, verificando conservación de un marcador sintético externo al programa. Pendiente resultado. No equivale a una prueba en Windows 10/11 de usuario final ni a una actualización entre versiones.
+- Flujo separado Validate installer (Validar instalador DEMO 0.29): descarga este artefacto exacto, comprueba hash, instala, ejecuta autoprueba, reinstala la misma versión y desinstala, verificando conservación de un marcador sintético externo al programa. Resultado correcto en ejecución 48672054504. No equivale a una prueba en Windows 10/11 de usuario final ni a una actualización entre versiones.
+
+
+### Validación del instalador y auditoría gráfica
+- [Instalación, reinstalación y desinstalación verificadas](https://github.com/atreyu1968/Orienta360/actions/runs/48672054504) en Windows Server 2022 x64. Huella del EXE correcta, autoprueba instalada OK, marcador sintético fuera de carpeta de programa conservado. El marcador no es un expediente ni prueba migración de base de datos. El runner detectó y terminó un proceso temporal del desinstalador en la limpieza final; queda pendiente confirmar cierre completo y limpieza en equipos cliente.
+- [Informe de validación descargable](https://github.com/atreyu1968/Orienta360/actions/runs/48672054504/artifacts/16466388850), conservación 7 días.
+- Nueva auditoría gráfica: `python auditoria_ui.py`, con dependencias instaladas y escritorio gráfico disponible. Crea un almacén temporal cifrado, autentica administrador y orientador, comprueba sus páginas autorizadas, abre el expediente sintético mediante el botón y recorre todas sus pestañas. Captura excepciones de callbacks Tk y genera auditoria-ui.json. Se ejecuta en Actions → Auditoría gráfica Orienta360. No utiliza los almacenes reales del equipo ni descarga originales. Pendiente resultado, no sustituye pruebas de edición de cada formulario, visualización DPI, Windows cliente o revisión de protección de datos.
+- No se cambia el ejecutable 0.29 publicado, la numeración ni el esquema. Las pruebas nuevas pertenecen al código de auditoría.
