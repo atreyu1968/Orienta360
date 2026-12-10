@@ -7,6 +7,7 @@ from academic_demo import history
 from academic_admin_ui import dialog
 from solicitudes_ui import mount as mount_requests
 from informes_ui import mount as mount_reports
+from configuracion_ui import mount_student
 
 def open_expediente(parent,db,initial=None):
     win=tk.Toplevel(parent)
@@ -87,6 +88,7 @@ def open_expediente(parent,db,initial=None):
         refresh_actions()
         refresh_requests()
         refresh_reports()
+        refresh_profile()
     def refresh_search(*_):
         old=selected() if initial is None or student.get() else initial
         options.clear()
@@ -133,6 +135,7 @@ def open_expediente(parent,db,initial=None):
     at.bind("<<TreeviewSelect>>",show_detail)
     refresh_requests=mount_requests(tabs,db,selected,refresh_actions)
     refresh_reports=mount_reports(tabs,db,selected)
+    refresh_profile=mount_student(tabs,db,selected)
     course.trace_add("write",refresh_actions)
     student.trace_add("write",refresh_student)
     query.trace_add("write",refresh_search)
