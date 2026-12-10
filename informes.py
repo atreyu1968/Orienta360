@@ -3,6 +3,7 @@ import json
 from datetime import date
 from expediente import clean, iso
 from solicitudes import active_enrolment
+from configuracion import centre
 
 TABLES=("informes_demo",)
 TEMPLATES={
@@ -46,6 +47,7 @@ def new_report(db,aid,course,day,code,values,source_action=None):
           JOIN grupos g ON g.id=m.grupo_id JOIN ensenanzas e ON e.id=g.ensenanza_id WHERE m.id=?""",(mid,)).fetchone()
         payload=dict(zip(("cial","nombre","apellidos","curso","ensenanza","nivel","grupo","turno"),row))
         payload.update(titulo=TEMPLATES[code][0],campos=values)
+        payload["centro"]=dict(zip(("denominacion","codigo","municipio","eoep","profesional"),centre(db)))
         if source_action is not None:
             values,origin=action_fields(db,aid,course,day,code,source_action)
             payload.update(campos=values,origen_actuacion=origin)
@@ -74,6 +76,7 @@ def update(db,aid,rid,revision,values,review=False):
 def sections(report):
     p=report["contenido"]
     return [
+      *(([("Centro", p["centro"]["denominacion"]+" | "+p["centro"]["codigo"]),("Profesional de referencia (sin firma)",p["centro"]["profesional"])]) if "centro" in p else []),
       ("Identificación",f"{p['apellidos']}, {p['nombre']} | CIAL: {p['cial']}"),
       ("Matrícula",f"{p['curso']} | {p['nivel']}.º {p['ensenanza']} | Grupo {p['grupo']} | {p['turno']}"),
       ("Registro",f"{report['codigo']} · modelo interno v{report['version']} · informe {report['id']} · {report['fecha']} · {report['estado']}"),
