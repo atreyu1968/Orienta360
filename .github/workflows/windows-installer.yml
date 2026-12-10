@@ -48,3 +48,15 @@ jobs:
             release/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
+      - name: Comprobación documental pública (separada del instalador)
+        id: public_pdf
+        continue-on-error: true
+        run: python auditoria_original_3b.py --confirmar-descarga-publica --salida auditoria-original-3b
+      - name: Conservar comprobación documental
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Orienta360-3B-auditoria-publica
+          path: auditoria-original-3b/
+          if-no-files-found: warn
+          retention-days: 7
