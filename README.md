@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.24 — orientación académica y vocacional
+## Estado: 0.25 — acción tutorial y coordinación externa
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -326,3 +326,15 @@ Siguiente fase: orientación académica y vocacional, itinerarios y seguimiento 
 - Botón Crear informe: genera un borrador ORI-09 recuperando los intereses, objetivos y actuaciones del plan hasta la fecha de corte seleccionada, con ID de origen. La decisión solo se recupera si se ha registrado expresamente. No se truncan historiales extensos: requieren redacción manual. Revisar desde Expediente → Informes internos antes de exportar PDF/DOCX/ODT. No sustituye el consejo orientador oficial.
 - Esquema 14, dos tablas nuevas, migración desde 1–13, auditoría de modificaciones y consulta individual. Hacer copia cifrada previa. Acceso restringido al perfil orientador en modo persistente, sin permisos por expediente todavía. Solo datos ficticios.
 - Ocho pruebas nuevas programadas (test_vocacion), pendientes de ejecución verificada. Próximas prioridades: acción tutorial, coordinación externa, formularios oficiales fieles, validación técnica e instalador.
+
+
+## Fase 0.25: acción tutorial y coordinación externa
+- Pestaña Tutoría y coordinación, con tres apartados: Acción tutorial, Directorio y Coordinación externa.
+- Actividades de tutoría, reuniones de tutores, orientación colectiva y transición entre etapas: curso, grupo opcional (o departamento), fecha prevista, título, objetivo, responsable y recursos descritos como texto. Estados prevista, realizada y cancelada. Al cerrar se registra la fecha efectiva, valoración o motivo y, opcionalmente, número de participaciones. No se registra asistencia nominal ni se sustituyen las tareas del tutor.
+- Directorio de entidades exclusivamente ficticias: EOEP, servicios sociales, sanitarios, centros educativos y otros servicios públicos. Nombre FICTICIO y contacto de prueba DEMO-. No se importan contactos reales ni se envían comunicaciones.
+- Coordinaciones ya realizadas: entidad, fecha, finalidad, medio, acuerdos, responsable, alumno opcional y revisión. Si se selecciona alumno se exige matrícula válida en la fecha. Completar revisión crea una coordinación sucesora que referencia el registro anterior y retira el aviso original; el campo de revisión anterior se vacía, por lo que la fecha programada original no se conserva en esa ficha. No acredita comunicaciones oficiales.
+- Agenda: actividades previstas y revisiones de coordinación, estas últimas con asunto genérico, sin CIAL ni identidad. No se sincronizan calendarios externos.
+- Memoria e informes periódicos: actividades programadas por fecha prevista (incluidas las canceladas), realizadas por fecha efectiva, suma de participaciones (no personas únicas; excluye valores no consignados), coordinaciones institucionales e individuales. Recuentos individuales de 1–4 agrupados en intervalo. No garantiza anonimato ni genera conclusiones automáticamente.
+- Esquema 15, cuatro tablas nuevas, migración desde 1–14, auditoría de modificaciones y consultas de detalle. Copia cifrada previa. Acceso del orientador en modo persistente, sin permisos individuales por expediente todavía. Nueve pruebas programadas (test_tutoria), pendientes de ejecución verificada.
+- Pendiente: reprogramación de actividades, conservación explícita de fecha original de revisión completada, adjuntos, vinculación visual de coordinaciones al expediente, informe específico del PAT y evaluación por objetivos. No usar datos reales.
+Siguiente prioridad: cumplimentación fiel de formularios oficiales, simplificación de interfaz, copias gráficas, instalador y resolución de las incidencias de validación.
