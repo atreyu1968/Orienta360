@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.23 — absentismo y continuidad formativa
+## Estado: 0.24 — orientación académica y vocacional
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -317,3 +317,12 @@ Referencia pública: Decreto 174/2018, de 3 de diciembre, BOC 242 de 14/12/2018,
 - Memoria e informes periódicos: dos indicadores agregados, nuevos alumnos en seguimiento y actuaciones por periodo. Los recuentos 1–4 se muestran como intervalo, no garantiza anonimato. No se recuperan notas individuales.
 - Esquema 13, dos tablas nuevas, migración desde 1–12, registro de modificaciones y consulta de detalle, acceso desde perfil orientador. Copia cifrada antes de actualizar. Ocho pruebas nuevas programadas (test_asistencia). Pendiente ejecución integral, verificación en Windows y validación de seguridad. No se generan aún informes individuales específicos ni se traspasan seguimientos abiertos entre cursos. Solo datos ficticios.
 Siguiente fase: orientación académica y vocacional, itinerarios y seguimiento de decisiones formativas.
+
+
+## Fase 0.24: orientación académica y vocacional
+- Pestaña Orientación vocacional: plan individual de seguimiento por alumno y curso, con intereses y preferencias expresadas, objetivo, responsable y revisión. Un plan abierto por alumno y curso; historial de planes cerrados.
+- Entrevistas con alumnado y familia, información de itinerarios, comparación de alternativas, plan individual, decisión expresada, seguimiento, reprogramación y cierre. Se contemplan ESO, Bachillerato, FP Básica/Media/Superior, Universidad y otras alternativas. No se verifican requisitos de acceso, disponibilidad de plazas o fechas de admisión, ni se ordenan o recomiendan automáticamente itinerarios. Son categorías de consulta registradas por el profesional, no decisiones de admisión.
+- Los avisos de revisión se incorporan a la agenda sin CIAL ni identidad; acceder al módulo para gestionar el seguimiento.
+- Botón Crear informe: genera un borrador ORI-09 recuperando los intereses, objetivos y actuaciones del plan hasta la fecha de corte seleccionada, con ID de origen. La decisión solo se recupera si se ha registrado expresamente. No se truncan historiales extensos: requieren redacción manual. Revisar desde Expediente → Informes internos antes de exportar PDF/DOCX/ODT. No sustituye el consejo orientador oficial.
+- Esquema 14, dos tablas nuevas, migración desde 1–13, auditoría de modificaciones y consulta individual. Hacer copia cifrada previa. Acceso restringido al perfil orientador en modo persistente, sin permisos por expediente todavía. Solo datos ficticios.
+- Ocho pruebas nuevas programadas (test_vocacion), pendientes de ejecución verificada. Próximas prioridades: acción tutorial, coordinación externa, formularios oficiales fieles, validación técnica e instalador.
