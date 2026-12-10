@@ -87,8 +87,10 @@ def detail(db,aid,iid):
     notes=db.execute("SELECT fecha,nota FROM seguimientos WHERE intervencion_id=? ORDER BY fecha,id",(iid,)).fetchall()
     return row,notes
 
-def follow_up(db,aid,iid,day,note,close=False):
+def follow_up(db,aid,iid,day,note,close=False,next_review=None):
     iso(day)
+    if next_review and (close or iso(next_review)<day):
+        raise ValueError('Próxima revisión incompatible.')
     with db:
         db.execute("BEGIN IMMEDIATE")
         row=db.execute("""SELECT i.fecha,i.estado,c.inicio,c.estado
@@ -99,5 +101,11 @@ def follow_up(db,aid,iid,day,note,close=False):
         last=db.execute("SELECT max(fecha) FROM seguimientos WHERE intervencion_id=?",(iid,)).fetchone()[0]
         if day<max(row[0],last or row[0]) or date.fromisoformat(day)>date(row[2]+1,8,31):
             raise ValueError("Fecha de seguimiento incompatible.")
+        if next_review is not None and not close:
+            if not db.execute("SELECT 1 FROM actuaciones_detalle WHERE intervencion_id=?",(iid,)).fetchone():
+                raise ValueError("La actuación antigua no dispone de ficha de detalle.")
+            if next_review and date.fromisoformat(next_review)>date(row[2]+1,8,31):
+                raise ValueError("Próxima revisión fuera del curso.")
+            db.execute("UPDATE actuaciones_detalle SET revision=? WHERE intervencion_id=?",(next_review or None,iid))
         db.execute("INSERT INTO seguimientos(intervencion_id,fecha,nota) VALUES (?,?,?)",(iid,day,clean(note,4000,True)))
         db.execute("UPDATE intervenciones SET estado=? WHERE id=?",("cerrada" if close else "abierta",iid))
