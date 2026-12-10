@@ -2,6 +2,7 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 from datetime import date
+from permisos import record
 from expediente import search,courses_for,timeline,new_action,detail,follow_up,KINDS
 from academic_demo import history
 from academic_admin_ui import dialog
@@ -80,6 +81,7 @@ def open_expediente(parent,db,initial=None):
         if aid is None:
             header.set("Seleccione un alumno de prueba.")
         else:
+            record(db,"LECTURA_EXPEDIENTE","alumnado",aid)
             header.set(student.get())
             for row in history(db,aid):
                 ht.insert("","end",values=(*row[:5],row[5] or ""))
