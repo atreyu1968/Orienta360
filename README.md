@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.4 — demostración de cursos, alumnado e importación CSV
+## Estado: 0.5 — administración académica y traslados (demostración)
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -84,3 +84,16 @@ Ejecutar `python orienta360.py` desde la carpeta del proyecto. La pestaña Curso
 - Confirmación explícita, revalidación y transacción atómica; no se guarda ningún dato tras salir.
 - `python -m unittest -v test_import test_academic` ejecuta las pruebas del modelo y del importador. No son pruebas de cifrado ni de interfaz gráfica.
 - Pendiente: edición de cursos y grupos, asistente de apertura, fecha de alta configurable, traslados explícitos, almacenamiento persistente SQLCipher, autorización, auditoría, permisos, validación y empaquetado. No se admite todavía un CSV de Pincel Ekade real.
+
+
+## Fase 0.5: administración académica
+Desde Cursos y alumnado:
+- Nuevo curso: crear un año planificado, opcionalmente copiando solo la estructura de grupos de otro año. No copia matrículas ni expedientes.
+- Activar curso: confirmación expresa; cierra el anterior administrativamente, sin borrar ni modificar sus matrículas. No permite reabrir cursos cerrados ni retroceder.
+- Enseñanza: dar de alta ESO, Bachillerato, FP Básica, Media, Superior u otra enseñanza con código y denominación propios.
+- Nuevo grupo y Editar grupo: nivel, turno, programa, modalidad. No se permite editar grupos con historial; crear otro grupo y trasladar las matrículas.
+- Trasladar: seleccionar alumno, destino en el mismo curso y fecha efectiva posterior a la fecha de alta. Cierra la matrícula anterior el día previo y crea otra en una transacción. Los informes mantienen su vínculo original. No modifica automáticamente otras matrículas.
+- Importación: fecha de alta configurable, con valor inicial de prueba el 10 de septiembre.
+- Todos los cambios son temporales y solo para datos ficticios. El cierre administrativo no equivale a baja individual.
+- Pruebas: `python -m unittest -v test_admin test_academic test_import`. No se ha certificado aún su ejecución en Windows.
+Pendientes: persistencia cifrada, autenticación, permisos, auditoría, edición de enseñanzas y reapertura autorizada, cierre de matrículas, control de intervalos de matrícula históricos y validación de interfaz. No usar datos reales.
