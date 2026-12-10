@@ -92,10 +92,11 @@ def run_action(root,action,path):
     if action=="crear":
         secret=repeated(root,"Frase de paso del almacén (16–256 caracteres)")
         secret_check(secret)
-        if "\\x00" in secret: raise ValueError("Frase no válida.")
+        if chr(0) in secret: raise ValueError("Frase no válida.")
         name=login_name(ask(root,"Administrador inicial","Nombre de usuario de prueba"))
         individual=repeated(root,"Frase de paso individual (16–256 caracteres)")
         secret_check(individual)
+        if individual==secret: raise ValueError("Utilice frases distintas para el almacén y la cuenta.")
         path.parent.mkdir(parents=True,exist_ok=True)
         with exclusive(path):
             create(path,secret)
