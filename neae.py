@@ -94,8 +94,8 @@ def listing(db,course=None,aid=None,state=None):
       WHERE (? IS NULL OR n.curso_id=?) AND (? IS NULL OR n.alumno_id=?) AND (? IS NULL OR n.estado=?)
       ORDER BY n.revision IS NULL,n.revision,a.apellidos,a.nombre""",(course,course,aid,aid,state,state)).fetchall()
 def pending(db,course):
-    return db.execute("""SELECT n.revision,'','Revisión NEAE',n.id,n.alumno_id,COALESCE(a.cial,''),
-     'Seguimiento educativo reservado',n.estado FROM neae_demo n JOIN alumnado a ON a.id=n.alumno_id
+    return db.execute("""SELECT n.revision,'','Revisión NEAE',n.id,NULL,'',
+     'Consultar seguimiento NEAE reservado',n.estado FROM neae_demo n
      WHERE n.curso_id=? AND n.estado!='cerrado' AND n.revision IS NOT NULL""",(course,)).fetchall()
 def measures(db,aid,nid):
     row,_=get(db,aid,nid)
