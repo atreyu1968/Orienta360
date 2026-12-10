@@ -6,9 +6,10 @@ from pathlib import Path
 from contextlib import contextmanager
 from vault_demo import connect
 from academic_demo import initialise_demo
+from expediente import install as install_expediente, NEW_TABLES
 
-VERSION=1
-TABLES=("cursos_academicos","ensenanzas","grupos","alumnado","matriculas","intervenciones")
+VERSION=2
+TABLES=("cursos_academicos","ensenanzas","grupos","alumnado","matriculas","intervenciones")+NEW_TABLES
 
 @contextmanager
 def exclusive(path):
@@ -29,20 +30,41 @@ def init_security(db):
         db.execute("""CREATE TABLE audit_demo (
           id INTEGER PRIMARY KEY, fecha TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
           evento TEXT NOT NULL, tabla TEXT, registro_id INTEGER)""")
-        for table in TABLES:
-            for op,ref in (("INSERT","NEW"),("UPDATE","NEW"),("DELETE","OLD")):
-                db.execute(f"""CREATE TRIGGER audit_{table}_{op} AFTER {op} ON {table}
-                BEGIN INSERT INTO audit_demo(evento,tabla,registro_id) VALUES ('{op}','{table}',{ref}.id); END""")
+        audit_tables(db,TABLES)
 
-def validate(db):
-    if db.execute("SELECT version,purpose FROM demo_meta").fetchall()!=[(VERSION,"ORIENTA360_DEMO")]:
+def audit_tables(db,tables):
+    for table in tables:
+        for op,ref in (("INSERT","NEW"),("UPDATE","NEW"),("DELETE","OLD")):
+            db.execute(f"""CREATE TRIGGER IF NOT EXISTS audit_{table}_{op} AFTER {op} ON {table}
+            BEGIN INSERT INTO audit_demo(evento,tabla,registro_id) VALUES ('{op}','{table}',{ref}.id); END""")
+
+def validate(db,allow_legacy=False):
+    meta=db.execute("SELECT version,purpose FROM demo_meta").fetchall()
+    if meta!=[(VERSION,"ORIENTA360_DEMO")] and not (allow_legacy and meta==[(1,"ORIENTA360_DEMO")]):
         raise ValueError("No es un almacén de demostración compatible.")
+    version=meta[0][0]
+    required=TABLES if version==VERSION else TABLES[:-len(NEW_TABLES)]
+    for table in required:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
+            raise ValueError("Esquema incompleto.")
     if db.execute("PRAGMA integrity_check").fetchall()!=[("ok",)]:
         raise ValueError("Integridad incorrecta.")
     if db.execute("PRAGMA foreign_key_check").fetchone():
         raise ValueError("Referencias incorrectas.")
 
-def open_checked(path,password):
+def migrate(db):
+    validate(db,allow_legacy=True)
+    if db.execute("SELECT version FROM demo_meta").fetchone()[0]==VERSION:
+        return
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        install_expediente(db)
+        audit_tables(db,NEW_TABLES)
+        db.execute("UPDATE demo_meta SET version=?",(VERSION,))
+        db.execute("INSERT INTO audit_demo(evento) VALUES ('MIGRACION_V2')")
+        validate(db)
+
+def open_checked(path,password,upgrade=True):
     if not Path(path).is_file():
         raise FileNotFoundError("No existe el almacén.")
     db=connect(path,password)
@@ -50,7 +72,10 @@ def open_checked(path,password):
         db.execute("PRAGMA foreign_keys=ON")
         db.execute("PRAGMA journal_mode=DELETE")
         db.execute("PRAGMA synchronous=FULL")
-        validate(db)
+        if upgrade:
+            migrate(db)
+        else:
+            validate(db,allow_legacy=True)
         return db
     except Exception:
         db.close()
@@ -102,13 +127,13 @@ def copy_checked(source,destination,password):
     if dst.exists():
         raise FileExistsError("Destino existente.")
     with exclusive(src),exclusive(dst):
-        db=open_checked(src,password)
+        db=open_checked(src,password,upgrade=False)
         db.close()
         ensure_quiet(src)
         with tempfile.TemporaryDirectory(dir=dst.parent,prefix=".orienta-copia-") as tmp:
             stage=Path(tmp)/"copy.db"
             shutil.copyfile(src,stage)
-            check=open_checked(stage,password)
+            check=open_checked(stage,password,upgrade=False)
             check.close()
             ensure_quiet(stage)
             with dst.open("xb") as out,stage.open("rb") as inp:
