@@ -5,6 +5,7 @@ from expediente import clean, iso
 from solicitudes import active_enrolment
 from configuracion import centre
 import formularios_aux as aux
+import psicopedagogia_aux as psi
 
 TABLES=("informes_demo",)
 TEMPLATES={
@@ -43,7 +44,7 @@ def normalise(code,values):
     if code in aux.MODELS:
         aux.validate(code,values)
     return values
-def new_report(db,aid,course,day,code,values,source_action=None,competency_id=None):
+def new_report(db,aid,course,day,code,values,source_action=None,competency_id=None,previous_id=None):
     values=normalise(code,values)
     with db:
         db.execute("BEGIN IMMEDIATE")
@@ -53,7 +54,16 @@ def new_report(db,aid,course,day,code,values,source_action=None,competency_id=No
           JOIN grupos g ON g.id=m.grupo_id JOIN ensenanzas e ON e.id=g.ensenanza_id WHERE m.id=?""",(mid,)).fetchone()
         payload=dict(zip(("cial","nombre","apellidos","curso","ensenanza","nivel","grupo","turno"),row))
         payload.update(titulo=(aux.MODELS if code in aux.MODELS else TEMPLATES)[code][0],campos=values)
-        if code in aux.MODELS:
+        if code in psi.MODELS:
+            if source_action is not None or competency_id is not None:
+                raise ValueError("Origen no aplicable a esta guía.")
+            previous=psi.context(db,aid,course,mid,day,code,previous_id)
+            payload["fuente_auxiliar"]=psi.metadata(code)
+            if previous:
+                payload["informe_previo"]=previous
+        elif previous_id is not None:
+            raise ValueError("Informe anterior no aplicable.")
+        elif code in aux.MODELS:
             if source_action is not None:
                 raise ValueError("Origen de actuación no aplicable.")
             prefill,origin=aux.context(db,aid,course,mid,day,code,competency_id)
@@ -101,6 +111,8 @@ def sections(report):
       *(([("Actuación de origen",str(p["origen_actuacion"]))]) if "origen_actuacion" in p else []),
       *(([("Fuente del modelo",p["fuente_auxiliar"]["anexo"]+" | "+p["fuente_auxiliar"]["curso_fuente"]+" | "+p["fuente_auxiliar"]["url"]),("Advertencia","Ficha preparatoria ficticia. No sustituye el original, no acredita consentimiento, acuerdo, idoneidad ni firma. Verificar y tramitar el documento oficial por el procedimiento del centro.")]) if "fuente_auxiliar" in p else []),
       *(([("Valoración de origen",str(p["valoracion_origen"]["id"])+" | "+p["valoracion_origen"]["fecha"])]) if "valoracion_origen" in p else []),
+      *(([("Informe previo de demostración",f"Registro {p['informe_previo']['id']} · {p['informe_previo']['fecha']} · revisión {p['informe_previo']['revision']} · informe inicial {p['informe_previo']['inicial_id']}")]) if "informe_previo" in p else []),
+      *(([("Aviso psicopedagógico","Documento ficticio de trabajo. No identifica necesidades oficialmente, no emite dictamen, no autoriza escolarización ni sustituye la evaluación, las firmas o los visados exigibles.")]) if report["codigo"] in psi.MODELS else []),
       *p["campos"].items()]
 def preview_text(report):
     return "DEMOSTRACIÓN — NO OFICIAL\n"+report["contenido"]["titulo"]+"\n\n"+"\n\n".join(k+"\n"+v for k,v in sections(report))
