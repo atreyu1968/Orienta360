@@ -202,7 +202,7 @@ def ensure_quiet(path):
         if Path(str(path)+suffix).exists():
             raise RuntimeError("Hay archivos auxiliares de SQLite. No copiar; revisar el cierre.")
 
-def copy_checked(source,destination,password):
+def copy_checked(source,destination,password,authorize=None,authorize_stage=False):
     """Copia cifrada con el mismo secreto, nunca sobrescribe. Ambas rutas bloqueadas."""
     src,dst=Path(source).resolve(),Path(destination).resolve()
     if src==dst:
@@ -212,14 +212,22 @@ def copy_checked(source,destination,password):
     if dst.exists():
         raise FileExistsError("Destino existente.")
     with exclusive(src),exclusive(dst):
-        db=open_checked(src,password,upgrade=False)
-        db.close()
         ensure_quiet(src)
+        if not authorize_stage:
+            db=open_checked(src,password,upgrade=False)
+            try:
+                if authorize is not None: authorize(db)
+            finally: db.close()
+            ensure_quiet(src)
         with tempfile.TemporaryDirectory(dir=dst.parent,prefix=".orienta-copia-") as tmp:
             stage=Path(tmp)/"copy.db"
             shutil.copyfile(src,stage)
             check=open_checked(stage,password,upgrade=False)
-            check.close()
+            try:
+                if authorize_stage and authorize is not None:
+                    authorize(check)
+                validate(check,allow_legacy=True)
+            finally: check.close()
             ensure_quiet(stage)
             with dst.open("xb") as out,stage.open("rb") as inp:
                 try:
