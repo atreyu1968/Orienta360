@@ -15,6 +15,7 @@ from agenda import install as install_agenda
 from institucional import install as install_institutional
 from autenticacion import install as install_auth
 from neae import install as install_neae
+from protocolos import install as install_protocolos
 
 FIELDS = ("cial", "nombre", "apellidos")
 MAX_ROWS = 5000
@@ -38,6 +39,7 @@ def initialise_demo(db):
     install_institutional(db)
     install_auth(db)
     install_neae(db)
+    install_protocolos(db)
     db.executescript("""
     INSERT INTO cursos_academicos VALUES (1,2026,2027,'activo'),(2,2027,2028,'planificado');
     INSERT INTO ensenanzas VALUES (1,'ESO','ESO','ESO',NULL),(2,'FPGM','GA','Gestión Administrativa','Administración y Gestión'),(3,'FPGS','AF','Administración y Finanzas','Administración y Gestión');
