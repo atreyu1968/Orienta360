@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from expediente import install as install_expediente
 from solicitudes import install as install_solicitudes
 from informes import install as install_informes
+from configuracion import install as install_config
 
 FIELDS = ("cial", "nombre", "apellidos")
 MAX_ROWS = 5000
@@ -26,6 +27,7 @@ def initialise_demo(db):
     install_expediente(db)
     install_solicitudes(db)
     install_informes(db)
+    install_config(db)
     db.executescript("""
     INSERT INTO cursos_academicos VALUES (1,2026,2027,'activo'),(2,2027,2028,'planificado');
     INSERT INTO ensenanzas VALUES (1,'ESO','ESO','ESO',NULL),(2,'FPGM','GA','Gestión Administrativa','Administración y Gestión'),(3,'FPGS','AF','Administración y Finanzas','Administración y Gestión');
