@@ -3,6 +3,7 @@ import tkinter as tk
 from tkinter import ttk,messagebox,filedialog
 from datetime import date
 from pathlib import Path
+from permisos import record
 from expediente import courses_for
 from academic_admin_ui import dialog
 from informes import TEMPLATES,fields,new_report,listing,get,update,preview_text,render,action_sources
@@ -24,6 +25,7 @@ def mount(tabs,db,selected):
             for rid,day,code,state,rev in listing(db,aid):
                 t.insert("","end",iid=str(rid),values=(day,code+" · "+TEMPLATES.get(code,(code,))[0],state,rev))
     def edit_window(aid,rid):
+        record(db,"LECTURA_INFORME","informes_demo",rid)
         report=get(db,aid,rid)
         win=tk.Toplevel(frame)
         win.title("Informe interno de demostración")
@@ -104,6 +106,7 @@ def mount(tabs,db,selected):
         pair=current()
         if not pair:
             return
+        record(db,"LECTURA_INFORME","informes_demo",pair[1])
         report=get(db,*pair)
         win=tk.Toplevel(frame)
         win.title("Previsualización — modelo no oficial")
@@ -128,9 +131,11 @@ def mount(tabs,db,selected):
         try:
             if Path(path).suffix.lower()!="."+fmt:
                 raise ValueError("Extensión incorrecta.")
+            record(db,"EXPORTACION_INTENTO","informes_demo",pair[1],fmt)
             payload=render(report,fmt)
             with Path(path).open("xb") as f:
                 f.write(payload)
+            record(db,"EXPORTACION_COMPLETADA","informes_demo",pair[1],fmt)
             messagebox.showinfo("Exportación","Archivo ficticio generado.",parent=frame)
         except Exception as exc:
             messagebox.showerror("Exportación",str(exc),parent=frame)
