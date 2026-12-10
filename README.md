@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.5 — administración académica y traslados (demostración)
+## Estado: 0.6 — demostración persistente cifrada
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -9,7 +9,7 @@ Con Python 3 y Tk instalado:
 ```
 python orienta360.py
 ```
-El catálogo funciona sin conexión; los enlaces oficiales solo se abren al pulsarlos. La pestaña académica utiliza exclusivamente datos sintéticos en una base SQLite en memoria que se elimina al cerrar. La interfaz incorpora 78 referencias: 34 entradas de índices oficiales, 8 documentos regulados y 36 propuestas internas. No son 78 originales descargados.
+El catálogo funciona sin conexión; los enlaces oficiales solo se abren al pulsarlos. La pestaña académica utiliza exclusivamente datos sintéticos. El modo predeterminado es temporal, en memoria; el lanzador demo_cifrada.py ofrece una sesión persistente SQLCipher independiente. La interfaz incorpora 78 referencias: 34 entradas de índices oficiales, 8 documentos regulados y 36 propuestas internas. No son 78 originales descargados.
 
 ## Arquitectura objetivo
 - Interfaz nativa de escritorio (Python/Tk para la demostración; tecnología definitiva sujeta a evaluación de accesibilidad y mantenimiento).
@@ -97,3 +97,28 @@ Desde Cursos y alumnado:
 - Todos los cambios son temporales y solo para datos ficticios. El cierre administrativo no equivale a baja individual.
 - Pruebas: `python -m unittest -v test_admin test_academic test_import`. No se ha certificado aún su ejecución en Windows.
 Pendientes: persistencia cifrada, autenticación, permisos, auditoría, edición de enseñanzas y reapertura autorizada, cierre de matrículas, control de intervalos de matrícula históricos y validación de interfaz. No usar datos reales.
+
+
+## Fase 0.6: almacenamiento persistente cifrado de demostración
+Requiere las dependencias de requirements.txt. No se utiliza SQLite ordinario como alternativa para persistencia.
+
+Desde PowerShell, con el entorno virtual instalado:
+```powershell
+.\.venv\Scripts\python.exe demo_cifrada.py crear
+.\.venv\Scripts\python.exe demo_cifrada.py abrir
+```
+El lanzador solicita una frase de paso de al menos 16 caracteres por consola sin eco, con confirmación al crear. La ubicación predeterminada es LOCALAPPDATA\Orienta360\demo\orienta-demo.db (en Linux, ~/.local/share/Orienta360/demo). No guardar en carpetas sincronizadas. No introducir información real. La interfaz mantiene las funciones académicas de la demostración, pero en modo cifrado conserva los cambios al salir.
+
+El cierre por inactividad está fijado a 300 segundos. La sesión termina y se debe ejecutar abrir de nuevo; no es una pantalla de desbloqueo. Existe un botón de cierre manual. El registro cifrado audit_demo recoge altas, modificaciones, eliminaciones y apertura/cierre de sesión. Es un registro técnico de prueba, sin identidad individual verificada, sin auditoría de lecturas ni garantía de inmutabilidad. No es un control de acceso multiusuario.
+
+## Copias cifradas y restauración de prueba
+Cerrar la aplicación antes de copiar:
+```powershell
+.\.venv\Scripts\python.exe demo_cifrada.py copia --destino "D:\Orienta360\copia-demo.db"
+.\.venv\Scripts\python.exe demo_cifrada.py restaurar --archivo "D:\Orienta360\copia-demo.db" --destino "$env:LOCALAPPDATA\Orienta360\demo\restaurada.db"
+.\.venv\Scripts\python.exe demo_cifrada.py abrir --archivo "$env:LOCALAPPDATA\Orienta360\demo\restaurada.db"
+```
+D: es un ejemplo: adaptar a un soporte local autorizado. Se verifica la clave, versión del esquema, integridad SQL y referencias; se copia el archivo cifrado cerrado sin sobrescribir destinos y se conserva la misma frase de paso. No hay copias automáticas. Un archivo .lock evita sesiones simultáneas cooperativas; tras un cierre anómalo puede quedar un bloqueo residual. Solo eliminarlo manualmente después de verificar que no queda ningún proceso de Orienta360. No es un mecanismo de permisos del sistema operativo.
+
+## Pruebas y restricciones
+`python -m unittest -v test_secure` cubre persistencia, rechazo de clave, registro de modificaciones, copia/restauración, exclusión de sesiones y prevención de sobrescritura. Resultados de Windows y del bloqueo gráfico pendientes de confirmar. La frase de paso protege la apertura de la base, pero no identifica usuarios individuales. No existe aún recuperación de credenciales, gestión institucional de claves, política de permisos por perfil, cifrado de adjuntos, auditoría de lecturas, instalador firmado ni aprobación para tratar datos reales. El catálogo oficial continúa pendiente de descarga y revisión individual.
