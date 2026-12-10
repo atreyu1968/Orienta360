@@ -1,0 +1,49 @@
+name: Compilar instalador DEMO Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/windows-installer.yml"
+      - "build-windows.ps1"
+      - "installer/**"
+      - "requirements*.txt"
+      - "*.py"
+      - "schema.sql"
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          architecture: x64
+      - name: Compilar con pruebas obligatorias
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & ./build-windows.ps1 2>&1 | Tee-Object -FilePath build-windows.log
+      - name: Guardar diagnóstico
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Orienta360-diagnostico
+          path: |
+            build-windows.log
+            build-smoke.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Guardar instalador de demostración
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Orienta360-0.29-DEMO-x64
+          path: |
+            release/Orienta360-0.29-DEMO-x64-Setup.exe
+            release/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
