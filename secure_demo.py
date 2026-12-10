@@ -8,8 +8,11 @@ from vault_demo import connect
 from academic_demo import initialise_demo
 from expediente import install as install_expediente, NEW_TABLES
 
-VERSION=2
-TABLES=("cursos_academicos","ensenanzas","grupos","alumnado","matriculas","intervenciones")+NEW_TABLES
+from solicitudes import install as install_solicitudes, TABLES as REQUEST_TABLES
+
+VERSION=3
+BASE_TABLES=("cursos_academicos","ensenanzas","grupos","alumnado","matriculas","intervenciones")
+TABLES=BASE_TABLES+NEW_TABLES+REQUEST_TABLES
 
 @contextmanager
 def exclusive(path):
@@ -40,10 +43,10 @@ def audit_tables(db,tables):
 
 def validate(db,allow_legacy=False):
     meta=db.execute("SELECT version,purpose FROM demo_meta").fetchall()
-    if meta!=[(VERSION,"ORIENTA360_DEMO")] and not (allow_legacy and meta==[(1,"ORIENTA360_DEMO")]):
+    if meta!=[(VERSION,"ORIENTA360_DEMO")] and not (allow_legacy and meta in ([(1,"ORIENTA360_DEMO")],[(2,"ORIENTA360_DEMO")])):
         raise ValueError("No es un almacén de demostración compatible.")
     version=meta[0][0]
-    required=TABLES if version==VERSION else TABLES[:-len(NEW_TABLES)]
+    required=BASE_TABLES+(NEW_TABLES if version>=2 else ())+(REQUEST_TABLES if version>=3 else ())
     for table in required:
         if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
             raise ValueError("Esquema incompleto.")
@@ -58,10 +61,15 @@ def migrate(db):
         return
     with db:
         db.execute("BEGIN IMMEDIATE")
-        install_expediente(db)
-        audit_tables(db,NEW_TABLES)
+        previous=db.execute("SELECT version FROM demo_meta").fetchone()[0]
+        if previous==1:
+            install_expediente(db)
+            audit_tables(db,NEW_TABLES)
+            db.execute("INSERT INTO audit_demo(evento) VALUES ('MIGRACION_V2')")
+        install_solicitudes(db)
+        audit_tables(db,REQUEST_TABLES)
         db.execute("UPDATE demo_meta SET version=?",(VERSION,))
-        db.execute("INSERT INTO audit_demo(evento) VALUES ('MIGRACION_V2')")
+        db.execute("INSERT INTO audit_demo(evento) VALUES ('MIGRACION_V3')")
         validate(db)
 
 def open_checked(path,password,upgrade=True):
