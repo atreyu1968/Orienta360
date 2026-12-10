@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.27 — simplificación del escritorio y navegación
+## Estado: 0.28 — acceso gráfico y mantenimiento cifrado
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -358,3 +358,15 @@ El piloto NO genera un documento oficial tramitabile, no firma, no asigna regist
 - Diálogos comunes con barra de desplazamiento vertical, campos narrativos multilínea, botones Guardar/Cancelar fuera de la zona desplazable y Escape para cancelar. No se altera el almacenamiento de los campos.
 - Esquema 15 sin cambios. Siete pruebas nuevas programadas (test_navegacion). Comprobación aislada en Linux/Xvfb del estilo Notebook sin pestañas visibles y cambio de selección satisfactoria. No se ha ejecutado el escritorio completo ni las pruebas integrales: la descarga/clonación del repositorio sigue bloqueada por DNS y SQLCipher no está instalado en el entorno local de pruebas. Windows y escalado DPI quedan pendientes. Sin validación de seguridad para uso real.
 - Próxima prioridad: inicio de sesión gráfico, gestión local de usuarios y copias cifradas verificadas. No ampliar módulos antes de completar la validación.
+
+
+## Fase 0.28: acceso gráfico y mantenimiento
+Con Python y dependencias del repositorio instalados, ejecutar `python lanzador.py` (o `pythonw lanzador.py` en Windows). No es aún un instalador EXE. Seleccionar una acción y el almacén local de prueba (ruta predeterminada en LOCALAPPDATA).
+1. Crear almacén: confirmar dos frases independientes (almacén SQLCipher y cuenta administradora inicial), ambas de 16–256 caracteres en este flujo. No sobrescribe archivos. Si falla la inicialización de la cuenta después de crear el archivo, el siguiente acceso permite completarla.
+2. Usuarios: autenticar con la frase del almacén y las credenciales individuales de un administrador. Alta de cuentas orientador/administrador, activación y desactivación de otras cuentas. Las operaciones de gestión se ejecutan en una sesión de mantenimiento separada, no levantando las restricciones SQL dentro del escritorio. Se cierra la ventana de mantenimiento tras cinco minutos de inactividad. No hay recuperación automática de contraseña.
+3. Abrir sesión: desbloqueo del almacén y autenticación individual, tres intentos por apertura y bloqueo de cuenta según motor existente (cinco fallos, cinco minutos). Mantiene separación de roles, auditoría y cierre del escritorio por inactividad. Para volver a entrar, ejecutar de nuevo el lanzador.
+4. Cambiar contraseña individual: autenticar y confirmar la frase actual y la nueva. No cambia la clave SQLCipher.
+5. Crear copia cifrada: autenticar como administrador dentro del bloqueo exclusivo del origen, registrar la operación, copiar y validar el almacén. Elegir un destino nuevo en ubicación autorizada, nunca sincronizada.
+6. Restaurar a archivo nuevo: seleccionar la copia como origen, elegir nueva ruta y autenticar con las credenciales de administrador de esa copia. La autorización se realiza en la copia provisional para no alterar el original de recuperación. Conserva clave y cuentas del respaldo; registra restauración en el destino. No sustituye automáticamente el almacén activo. Los fallos de autenticación de restauración no se acumulan en el original; el control no protege frente a quien posea el archivo, código y clave del almacén. Una copia anterior conserva las credenciales históricas. Proteger físicamente las copias y su clave. El CLI también exige cuenta administradora para copia/restauración.
+7. Exclusivamente datos ficticios. El modo temporal independiente sigue disponible mediante `python orienta360.py`; no abre almacenes persistentes. No se guarda la frase del almacén en configuración. Las frases existen transitoriamente en memoria del proceso Python; no se garantiza borrado seguro de RAM. Sin gestión centralizada de claves, rotación del cifrado, política de copias automáticas, verificación de permisos del sistema operativo ni certificación de seguridad.
+Esquema 15 sin cambios. Siete pruebas nuevas programadas (test_mantenimiento), incluida una prueba de copia/restauración con SQLCipher; pendientes de ejecución verificada. La copia de bajo nivel copy_checked sigue siendo una función interna de pruebas: la autorización se exige en los lanzadores, no es una frontera contra el propietario del archivo y del código. No usar expedientes reales. Pendiente instalador Windows, validación integral, firma de distribución y revisión de seguridad.
