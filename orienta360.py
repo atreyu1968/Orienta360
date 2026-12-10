@@ -3,39 +3,10 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import webbrowser
 
-EOEP = "https://www.gobiernodecanarias.org/educacion/web/servicios/eoep/instrucciones-de-organizacion-y-funcionamiento/"
-DIV = "https://www.gobiernodecanarias.org/educacion/web/ensenanzas/atencion-a-la-diversidad/instrucciones/"
-PSI = "https://www.gobiernodecanarias.org/boc/2010/181/002.html"
-ESO = "https://www.gobiernodecanarias.org/boc/2023/110/001.html"
-PROT = "https://www.gobiernodecanarias.org/educacion/web/alumnado-familias/protocolos/formularios_intervencion/index.html"
-CATALOG = []
-def add(category, kind, url, names):
-    for name in names:
-        CATALOG.append((category, name, kind, url))
-add("EOEP", "Oficial: índice", EOEP, [
-    "Anexo I · Coordinación", "Anexo II · Plan de trabajo",
-    "Anexo III · Acciones pendientes", "Anexo IV · Censo de informes",
-    "Anexo V · Valoración conjunta", "Anexo VI · Eliminación del dictamen",
-    "Anexo VII · Evaluación de centros privados y concertados",
-    "Anexo VIII · Consentimiento informado",
-    "Anexo IX · Nivel competencial y referente curricular"])
-add("Atención a la diversidad", "Oficial: índice", DIV, [
-    "Anexo 3A · Acuerdo PROMECO", "Anexo 3B · Idoneidad PDC",
-    "Anexo 3C · Acuerdo PDC"])
-add("Evaluación psicopedagógica", "Regulado", PSI, [
-    "Informe psicopedagógico", "Actualización del informe",
-    "Preinforme psicopedagógico"])
-add("Orientación académica", "Regulado", ESO, [
-    "Consejo orientador ESO", "Consejo orientador para Grado Básico"])
-add("Bienestar y protección", "Oficial: índice", PROT, [
-    "Formularios del protocolo de intervención ante riesgo suicida"])
-add("Formación Profesional", "Propuesta interna", "", [
-    "Adaptación metodológica", "Adaptación de la evaluación",
-    "Necesidades de apoyo durante la FEOE", "Accesibilidad del puesto formativo",
-    "Prevención del abandono", "Orientación para la inserción laboral"])
-add("Gestión del departamento", "Propuesta interna", "", [
-    "Solicitud de intervención", "Registro de entrevista", "Plan de seguimiento",
-    "Plan anual de trabajo", "Memoria final"])
+from catalogo import CATALOG as RECORDS
+
+CATALOG = [(r["category"], r["id"]+" · "+r["name"], r["kind"], r["source"]) for r in RECORDS]
+
 def filtered(query, category):
     query = query.casefold().strip()
     return [i for i, item in enumerate(CATALOG)
@@ -53,7 +24,7 @@ def main():
     header.pack(fill="x")
     tk.Label(header, text="Orienta360", font=("Segoe UI", 24, "bold"),
              fg="white", bg="#24496c").pack(anchor="w")
-    tk.Label(header, text="Biblioteca documental · Canarias · Escritorio 0.1",
+    tk.Label(header, text="Biblioteca documental · Canarias · Escritorio 0.2",
              font=("Segoe UI", 11), fg="white", bg="#24496c").pack(anchor="w")
     area = ttk.Frame(root, padding=18)
     area.pack(fill="both", expand=True)
