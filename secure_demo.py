@@ -12,9 +12,11 @@ from solicitudes import install as install_solicitudes, TABLES as REQUEST_TABLES
 
 from informes import install as install_informes, TABLES as REPORT_TABLES
 
-VERSION=4
+from configuracion import install as install_config, TABLES as CONFIG_TABLES
+
+VERSION=5
 BASE_TABLES=("cursos_academicos","ensenanzas","grupos","alumnado","matriculas","intervenciones")
-TABLES=BASE_TABLES+NEW_TABLES+REQUEST_TABLES+REPORT_TABLES
+TABLES=BASE_TABLES+NEW_TABLES+REQUEST_TABLES+REPORT_TABLES+CONFIG_TABLES
 
 @contextmanager
 def exclusive(path):
@@ -45,10 +47,10 @@ def audit_tables(db,tables):
 
 def validate(db,allow_legacy=False):
     meta=db.execute("SELECT version,purpose FROM demo_meta").fetchall()
-    if meta!=[(VERSION,"ORIENTA360_DEMO")] and not (allow_legacy and meta in ([(1,"ORIENTA360_DEMO")],[(2,"ORIENTA360_DEMO")],[(3,"ORIENTA360_DEMO")])):
+    if meta!=[(VERSION,"ORIENTA360_DEMO")] and not (allow_legacy and meta in ([(1,"ORIENTA360_DEMO")],[(2,"ORIENTA360_DEMO")],[(3,"ORIENTA360_DEMO")],[(4,"ORIENTA360_DEMO")])):
         raise ValueError("No es un almacén de demostración compatible.")
     version=meta[0][0]
-    required=BASE_TABLES+(NEW_TABLES if version>=2 else ())+(REQUEST_TABLES if version>=3 else ())+(REPORT_TABLES if version>=4 else ())
+    required=BASE_TABLES+(NEW_TABLES if version>=2 else ())+(REQUEST_TABLES if version>=3 else ())+(REPORT_TABLES if version>=4 else ())+(CONFIG_TABLES if version>=5 else ())
     for table in required:
         if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
             raise ValueError("Esquema incompleto.")
@@ -72,10 +74,14 @@ def migrate(db):
             install_solicitudes(db)
             audit_tables(db,REQUEST_TABLES)
             db.execute("INSERT INTO audit_demo(evento) VALUES ('MIGRACION_V3')")
-        install_informes(db)
-        audit_tables(db,REPORT_TABLES)
+        if previous<4:
+            install_informes(db)
+            audit_tables(db,REPORT_TABLES)
+            db.execute("INSERT INTO audit_demo(evento) VALUES ('MIGRACION_V4')")
+        install_config(db)
+        audit_tables(db,CONFIG_TABLES)
         db.execute("UPDATE demo_meta SET version=?",(VERSION,))
-        db.execute("INSERT INTO audit_demo(evento) VALUES ('MIGRACION_V4')")
+        db.execute("INSERT INTO audit_demo(evento) VALUES ('MIGRACION_V5')")
         validate(db)
 
 def open_checked(path,password,upgrade=True):
