@@ -1,0 +1,80 @@
+name: Validar instalador DEMO 0.29
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/validate-installer.yml"
+permissions:
+  contents: read
+  actions: read
+jobs:
+  install-test:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - name: Descargar instalador ya compilado
+        uses: actions/download-artifact@v4
+        with:
+          name: Orienta360-0.29-DEMO-x64
+          run-id: 48671460875
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Verificar, instalar, ejecutar, reinstalar y desinstalar
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = (Resolve-Path "candidate/Orienta360-0.29-DEMO-x64-Setup.exe").Path
+          $expected = ((Get-Content "candidate/SHA256SUMS.txt" -Raw).Trim() -split '\s+')[0]
+          if ($expected -notmatch '^[a-fA-F0-9]{64}$') { throw 'Huella incorrecta' }
+          if ((Get-FileHash $setup -Algorithm SHA256).Hash -ne $expected) { throw 'Hash no coincide' }
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\Orienta360'
+          $data = Join-Path $env:LOCALAPPDATA 'Orienta360\demo'
+          if ((Test-Path $app) -or (Test-Path $data)) { throw 'Se requiere un entorno de prueba limpio' }
+          New-Item -ItemType Directory -Path $data -Force | Out-Null
+          $marker = Join-Path $data 'marker-demo.txt'
+          Set-Content -LiteralPath $marker -Value 'ORIENTA360 FICTICIO - prueba de conservacion'
+          $markerHash = (Get-FileHash $marker).Hash
+          function RunChecked([string]$File, [string[]]$Arguments) {
+            $p = Start-Process -FilePath $File -ArgumentList $Arguments -PassThru
+            if (-not $p.WaitForExit(180000)) { $p.Kill(); throw "Tiempo agotado: $File" }
+            $p.Refresh()
+            if ($p.ExitCode -ne 0) { throw "Proceso fallido: $File / $($p.ExitCode)" }
+          }
+          function CheckMarker {
+            if (!(Test-Path $marker) -or (Get-FileHash $marker).Hash -ne $markerHash) { throw 'Datos no conservados' }
+          }
+          $log = Join-Path $PWD 'installation.log'
+          $argsInstall = @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/LOG="{0}"' -f $log))
+          RunChecked $setup $argsInstall
+          CheckMarker
+          $exe = Join-Path $app 'Orienta360.exe'
+          if (!(Test-Path $exe)) { throw 'Ejecutable no instalado' }
+          $selftest = Join-Path $PWD 'installed-smoke.json'
+          RunChecked $exe @('--self-test', ('"{0}"' -f $selftest))
+          if (!(Get-Content $selftest -Raw | ConvertFrom-Json).ok) { throw 'Autoprueba del instalado fallida' }
+          RunChecked $setup @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART')
+          CheckMarker
+          $uninstaller = Get-ChildItem -LiteralPath $app -Filter 'unins*.exe' | Select-Object -First 1
+          if (!$uninstaller) { throw 'Desinstalador no encontrado' }
+          RunChecked $uninstaller.FullName @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART')
+          CheckMarker
+          if (Test-Path $exe) { throw 'El ejecutable sigue instalado' }
+          [ordered]@{
+            ok = $true
+            sha256 = $expected
+            environment = 'Windows Server 2022 x64 GitHub runner'
+            checks = @('hash','instalacion','autoprueba instalada','reinstalacion misma version','desinstalacion','conservacion de marcador ficticio')
+            limits = 'No prueba Windows cliente, actualizacion entre versiones ni expedientes reales.'
+          } | ConvertTo-Json | Set-Content -Encoding utf8 installer-validation.json
+      - name: Conservar resultados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Orienta360-validacion-instalador-029
+          path: |
+            installation.log
+            installed-smoke.json
+            installer-validation.json
+          if-no-files-found: warn
+          retention-days: 7
