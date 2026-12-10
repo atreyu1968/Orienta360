@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.28 — acceso gráfico y mantenimiento cifrado
+## Estado: 0.29 — preparación de la distribución Windows
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -370,3 +370,25 @@ Con Python y dependencias del repositorio instalados, ejecutar `python lanzador.
 6. Restaurar a archivo nuevo: seleccionar la copia como origen, elegir nueva ruta y autenticar con las credenciales de administrador de esa copia. La autorización se realiza en la copia provisional para no alterar el original de recuperación. Conserva clave y cuentas del respaldo; registra restauración en el destino. No sustituye automáticamente el almacén activo. Los fallos de autenticación de restauración no se acumulan en el original; el control no protege frente a quien posea el archivo, código y clave del almacén. Una copia anterior conserva las credenciales históricas. Proteger físicamente las copias y su clave. El CLI también exige cuenta administradora para copia/restauración.
 7. Exclusivamente datos ficticios. El modo temporal independiente sigue disponible mediante `python orienta360.py`; no abre almacenes persistentes. No se guarda la frase del almacén en configuración. Las frases existen transitoriamente en memoria del proceso Python; no se garantiza borrado seguro de RAM. Sin gestión centralizada de claves, rotación del cifrado, política de copias automáticas, verificación de permisos del sistema operativo ni certificación de seguridad.
 Esquema 15 sin cambios. Siete pruebas nuevas programadas (test_mantenimiento), incluida una prueba de copia/restauración con SQLCipher; pendientes de ejecución verificada. La copia de bajo nivel copy_checked sigue siendo una función interna de pruebas: la autorización se exige en los lanzadores, no es una frontera contra el propietario del archivo y del código. No usar expedientes reales. Pendiente instalador Windows, validación integral, firma de distribución y revisión de seguridad.
+
+
+## Fase 0.29: preparación del instalador Windows
+**No existe todavía un instalador validado ni firmado.** Esta fase incorpora la receta de compilación, no una versión de producción.
+
+### Compilar en un equipo Windows de desarrollo
+1. Obtener el código del repositorio. Usar Python 3.13 x64 y [Inno Setup 6](https://jrsoftware.org/isinfo.php), descargados de sus fuentes oficiales. No ejecutar como administrador.
+2. En PowerShell, desde la raíz del proyecto:
+   ```powershell
+   py -3.13 -m venv .venv
+   .\build-windows.ps1 -Python ".\.venv\Scripts\python.exe"
+   ```
+   Si ISCC no se detecta, indicar su ruta mediante `-ISCC "C:\ruta\ISCC.exe"`. Si la política institucional impide scripts PowerShell, solicitar autorización al responsable TIC; no desactivar controles de seguridad.
+3. El script instala dependencias binarias en el Python indicado, comprueba dependencias, ejecuta compilación sintáctica y todas las pruebas existentes. Solo si pasan, empaqueta con PyInstaller en modo onedir sin UPX, incluyendo schema.sql y bibliotecas de ejecución. Las versiones directas están fijadas; las transitivas no están bloqueadas por hash, por lo que no se garantiza una compilación idéntica bit a bit.
+4. Ejecuta el binario con --self-test y un JSON de diagnóstico. Prueba sintética: SQLCipher, clave incorrecta, lectura con SQLite ordinario, autenticación, permisos administrativos, copia, PDF/DOCX/ODT, PDFium e imagen Tk. No usa datos reales. Si falla, no continúa a Inno Setup.
+5. Si todo pasa, salida esperada: release/Orienta360-0.29-DEMO-x64-Setup.exe y release/SHA256SUMS.txt. No se firma ni se publica automáticamente una release. La huella verifica integridad frente al valor esperado, no autenticidad del distribuidor.
+
+### GitHub Actions
+En Actions → Compilar instalador DEMO Windows, ejecutar Run workflow sobre main. También se activa al modificar archivos de compilación o Python. Los resultados se descargan como artefacto solo si el proceso termina correctamente. Los diagnósticos se conservan cuando están disponibles. Si el trabajo no arranca, comprobar configuración de Actions, permisos y disponibilidad del runner; no se puede atribuir a una dependencia sin registros.
+
+### Instalación y actualización (una vez exista un binario comprobado)
+Instalación por usuario, sin elevación solicitada, en %LOCALAPPDATA%\Programs\Orienta360. Acceso en menú Inicio y opcional en escritorio. El almacén predeterminado sigue en %LOCALAPPDATA%\Orienta360\demo\orienta-demo.db, fuera de la carpeta de programa. No requiere Python en el equipo de destino si el empaquetado está completo. Para actualizar: cerrar sesión, crear copia cifrada comprobada, cerrar el programa e instalar la nueva versión sobre la anterior con el mismo AppId. No se borra el almacén predeterminado al desinstalar. No guardar datos en la carpeta de programa. No hay actualizador automático. Probar instalación limpia, actualización, recuperación y desinstalación en Windows 10 y 11 antes de distribuir. Pendientes firma Authenticode, revisión de licencias de dependencias, lista completa de componentes, verificación DPI, seguridad y aprobación institucional. No usar expedientes reales.
