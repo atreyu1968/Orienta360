@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.11 — configuración institucional, identificación y valoración curricular auxiliar
+## Estado: 0.12 — medidas educativas y seguimiento auxiliar
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -183,3 +183,17 @@ No cambia el esquema 4. Pruebas nuevas: `python -m unittest -v test_originales` 
 - Expediente → Referentes ESO: materia, referente curricular y evidencia educativa ficticia, vinculados a matrícula, fecha y curso activo. Conserva el historial. No genera actas oficiales ni verifica automáticamente el currículo.
 - El esquema interno 5 añade cuatro tablas y sus disparadores de auditoría. Migra desde esquemas 1 a 4 al abrir; realizar previamente una copia cifrada. No se modifican los originales oficiales.
 - Ocho pruebas nuevas: `python -m unittest -v test_configuracion`. No se ha confirmado ejecución ni interfaz Windows. Pendientes: logotipo, código real de centro, identificación y permisos profesionales, formularios oficiales tras verificar íntegramente los originales, agenda, plan anual/memoria e instalador.
+
+
+## Fase 0.12: atención a la diversidad y medidas educativas
+En Expediente individual → Medidas educativas:
+- Registro auxiliar de barreras observadas, objetivos, acciones, responsable, referencia curricular/contexto FEOE y fecha prevista de revisión. No acredita NEAE ni sustituye una evaluación psicopedagógica, PEP, adaptación curricular, acta o autorización oficial.
+- Tipos generales: apoyo educativo, necesidades de apoyo observadas, accesibilidad y coordinación educativa.
+- Tipos auxiliares de ESO: propuesta de adaptación curricular, PEP, PDC y PROMECO. La selección de un tipo no prueba la elegibilidad ni la aprobación del programa; el alcance de esta demostración está limitado a ESO para esos tipos.
+- Tipos de FP: adaptación metodológica, condiciones de evaluación y apoyo FEOE. Se exige una referencia de texto al módulo/RA/CE o contexto formativo; aún no existe catálogo curricular ni validación de RA/CE. No altera los resultados de aprendizaje o criterios de evaluación ni autoriza su modificación.
+- Estado inicial propuesta; paso manual a en aplicación o descartada. Durante aplicación se registra seguimiento con resultado, evidencia y próxima revisión; se puede finalizar con justificación. No se permite añadir revisiones tras finalizar o descartar. La puesta en aplicación aquí es solo un estado de demostración, no una autorización.
+- Filtro por estado, historial de revisiones, asociación a matrícula y curso, y consulta programática de revisiones vencidas o próximas. Todavía no hay agenda global, aviso automático, traslado de medidas entre años, edición de acciones ni generación de informes desde medidas.
+- Esquema interno 6: dos tablas nuevas y registro técnico de cambios. Migración desde versiones 1–5; copia cifrada previa obligatoriamente recomendada. Los registros antiguos se conservan según el diseño de la migración.
+- Once pruebas nuevas: `python -m unittest -v test_diversidad`. Ejecución integral y pruebas gráficas pendientes de verificar. Exclusivamente datos ficticios.
+
+Siguientes prioridades: bandeja de trabajo y agenda, continuidad de medidas entre cursos, informes de apoyo desde registros, originales oficiales cumplimentables tras validación, memoria anual, autenticación individual, permisos, auditoría de accesos y exportaciones, instalador y pruebas de seguridad. 
