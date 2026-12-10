@@ -36,7 +36,7 @@ def normalise(code,values):
     if set(values)!=set(keys):
         raise ValueError("Campos incompatibles con la plantilla.")
     return {k:clean(values[k],4000) for k in keys}
-def new_report(db,aid,course,day,code,values):
+def new_report(db,aid,course,day,code,values,source_action=None):
     values=normalise(code,values)
     with db:
         db.execute("BEGIN IMMEDIATE")
@@ -46,6 +46,9 @@ def new_report(db,aid,course,day,code,values):
           JOIN grupos g ON g.id=m.grupo_id JOIN ensenanzas e ON e.id=g.ensenanza_id WHERE m.id=?""",(mid,)).fetchone()
         payload=dict(zip(("cial","nombre","apellidos","curso","ensenanza","nivel","grupo","turno"),row))
         payload.update(titulo=TEMPLATES[code][0],campos=values)
+        if source_action is not None:
+            values,origin=action_fields(db,aid,course,day,code,source_action)
+            payload.update(campos=values,origen_actuacion=origin)
         return db.execute("""INSERT INTO informes_demo(alumno_id,curso_id,matricula_id,fecha,codigo,estado,contenido)
            VALUES (?,?,?,?,?,'borrador',?)""",(aid,course,mid,day,code,json.dumps(payload,ensure_ascii=False))).lastrowid
 def listing(db,aid):
@@ -74,6 +77,7 @@ def sections(report):
       ("Identificación",f"{p['apellidos']}, {p['nombre']} | CIAL: {p['cial']}"),
       ("Matrícula",f"{p['curso']} | {p['nivel']}.º {p['ensenanza']} | Grupo {p['grupo']} | {p['turno']}"),
       ("Registro",f"{report['codigo']} · modelo interno v{report['version']} · informe {report['id']} · {report['fecha']} · {report['estado']}"),
+      *(([("Actuación de origen",str(p["origen_actuacion"]))]) if "origen_actuacion" in p else []),
       *p["campos"].items()]
 def preview_text(report):
     return "DEMOSTRACIÓN — NO OFICIAL\n"+report["contenido"]["titulo"]+"\n\n"+"\n\n".join(k+"\n"+v for k,v in sections(report))
@@ -118,3 +122,22 @@ def render(report,fmt):
     else:
         raise ValueError("Formato no disponible.")
     return out.getvalue()
+
+ACTION_MODELS={"Entrevista alumnado":"ORI-04","Entrevista familia":"ORI-05","Asesoramiento docente":"ORI-16"}
+def action_fields(db,aid,course,day,code,iid):
+    row=db.execute("""SELECT i.fecha,i.categoria,i.estado,d.objetivo,d.resumen,d.acuerdos,d.revision
+        FROM intervenciones i JOIN actuaciones_detalle d ON d.intervencion_id=i.id
+        WHERE i.id=? AND i.alumno_id=? AND i.curso_id=?""",(iid,aid,course)).fetchone()
+    if not row or row[0]>day:
+        raise ValueError("Actuación de origen incompatible.")
+    when,kind,state,goal,summary,agreements,review=row
+    if ACTION_MODELS.get(kind)!=code:
+        raise ValueError("Modelo incompatible con la actuación.")
+    values=dict(zip(fields(code),(goal,summary,agreements,("Revisión prevista: "+review) if review else "")))
+    return normalise(code,values),iid
+
+def action_sources(db,aid,course):
+    rows=db.execute("""SELECT i.id,i.fecha,i.categoria FROM intervenciones i
+       JOIN actuaciones_detalle d ON d.intervencion_id=i.id
+       WHERE i.alumno_id=? AND i.curso_id=? ORDER BY i.fecha DESC,i.id DESC""",(aid,course)).fetchall()
+    return [(iid,day,kind,ACTION_MODELS[kind]) for iid,day,kind in rows if kind in ACTION_MODELS]
