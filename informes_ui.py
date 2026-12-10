@@ -181,9 +181,82 @@ def mount(tabs,db,selected):
             messagebox.showinfo("Exportación","Archivo ficticio generado.",parent=frame)
         except Exception as exc:
             messagebox.showerror("Exportación",str(exc),parent=frame)
+    def visual_annex():
+        pair=current()
+        if not pair:
+            return
+        try:
+            from anexo_visual import load_original,render as render_visual
+            from originales import root_path
+            import pypdfium2 as pdfium
+            from PIL import ImageTk
+            report=get(db,*pair)
+            record(db,"LECTURA_INFORME","informes_demo",pair[1])
+            data,digest=load_original(root_path())
+            payload=render_visual(data,digest,report)
+            doc=pdfium.PdfDocument(payload)
+            try:
+                page=doc[0]
+                try:
+                    bitmap=page.render(scale=1.5)
+                    try:
+                        im=bitmap.to_pil().copy()
+                    finally:
+                        bitmap.close()
+                finally:
+                    page.close()
+            finally:
+                doc.close()
+        except Exception as exc:
+            messagebox.showerror("Prueba visual 3B",str(exc),parent=frame)
+            return
+        win=tk.Toplevel(frame)
+        win.title("Anexo 3B · Prueba visual ficticia · NO OFICIAL")
+        win.geometry("920x680")
+        win.transient(frame.winfo_toplevel())
+        win.grab_set()
+        ttk.Label(win,text="Compruebe TODOS los campos y las casillas. Si la plantilla ha cambiado o hay solapamientos, no exporte.",wraplength=840).pack(padx=10,pady=5)
+        outer=ttk.Frame(win)
+        outer.pack(fill="both",expand=True)
+        surface=tk.Canvas(outer,background="#ddd")
+        scroll=ttk.Scrollbar(outer,orient="vertical",command=surface.yview)
+        scroll.pack(side="right",fill="y")
+        surface.configure(yscrollcommand=scroll.set)
+        surface.pack(side="left",fill="both",expand=True)
+        photo=ImageTk.PhotoImage(im,master=win)
+        surface.create_image(0,0,image=photo,anchor="nw")
+        surface.image=photo
+        surface.configure(scrollregion=(0,0,im.width,im.height))
+        confirmed=tk.BooleanVar(value=False)
+        ttk.Checkbutton(win,text="He comprobado la ubicación y legibilidad; es una copia ficticia no oficial.",variable=confirmed).pack(anchor="w",padx=10)
+        def save_visual():
+            if not confirmed.get():
+                return
+            if not messagebox.askyesno("Exportación en claro","Guardar una prueba ficticia SIN CIFRAR y sin firma. ¿Continuar?",parent=win):
+                return
+            path=filedialog.asksaveasfilename(parent=win,defaultextension=".pdf",initialfile=f"DEMO-3B-{report['id']}.pdf",filetypes=[("PDF","*.pdf")])
+            if not path:
+                return
+            try:
+                if Path(path).suffix.lower()!=".pdf":
+                    raise ValueError("Extensión incorrecta.")
+                record(db,"EXPORTACION_INTENTO","informes_demo",pair[1],"pdf")
+                with Path(path).open("xb") as f:
+                    f.write(payload)
+                record(db,"EXPORTACION_COMPLETADA","informes_demo",pair[1],"pdf")
+                messagebox.showinfo("Exportación","Prueba visual guardada. No válida para tramitación.",parent=win)
+            except Exception as exc:
+                messagebox.showerror("Exportación",str(exc),parent=win)
+        buttons=ttk.Frame(win,padding=6)
+        buttons.pack(fill="x")
+        save_btn=ttk.Button(buttons,text="Guardar prueba PDF",command=save_visual,state="disabled")
+        save_btn.pack(side="left")
+        confirmed.trace_add("write",lambda *_:save_btn.configure(state="normal" if confirmed.get() else "disabled"))
+        ttk.Button(buttons,text="Cerrar",command=win.destroy).pack(side="right")
     bar=ttk.Frame(frame)
     bar.pack(fill="x")
     for label,cmd in [("Nuevo informe",add),("Anexo auxiliar",from_annex),("Desde actuación",from_action),("Abrir / editar",edit),("Vista previa",show),("PDF",lambda:export("pdf")),("Word",lambda:export("docx")),("ODT / Writer",lambda:export("odt"))]:
         ttk.Button(bar,text=label,command=cmd).pack(side="left",padx=3)
+    ttk.Button(frame,text="Prueba visual anexo 3B (PDF)",command=visual_annex).pack(anchor="w",pady=4)
     t.bind("<Double-1>",lambda e:edit())
     return refresh
