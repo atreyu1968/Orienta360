@@ -1,4 +1,4 @@
-"""Orienta360 0.26: demostración con datos exclusivamente ficticios."""
+"""Orienta360 0.27: demostración con datos exclusivamente ficticios."""
 import tkinter as tk
 from tkinter import ttk, messagebox
 import webbrowser
@@ -16,6 +16,8 @@ from tutoria_ui import mount as mount_tutoria
 from institucional_ui import mount as mount_institutional
 from permisos import restricted,audit_rows
 from contextlib import nullcontext
+from navegacion import attach
+from expediente_ui import open_expediente
 
 from catalogo import CATALOG as RECORDS
 
@@ -34,8 +36,8 @@ def main(db=None, idle_seconds=300, session=None):
 def desktop(db,idle_seconds,session):
     root = tk.Tk()
     root.title("Orienta360 | Escritorio de demostración")
-    root.geometry("1000x660")
-    root.minsize(720, 500)
+    root.geometry("1180x680")
+    root.minsize(900, 520)
     if db is not None:
         root.title("Orienta360 | Demostración cifrada")
         last=[time.monotonic()]
@@ -50,17 +52,24 @@ def desktop(db,idle_seconds,session):
                 root.after(1000,idle_check)
         root.after(1000,idle_check)
     style = ttk.Style(root)
-    style.configure("Treeview", rowheight=30)
-    header = tk.Frame(root, bg="#24496c", padx=24, pady=18)
+    style.configure("Treeview", rowheight=26)
+    style.configure("NavHeading.TLabel",font=("Segoe UI",10,"bold"),foreground="#24496c")
+    style.layout("Workspace.TNotebook.Tab",[])
+    header = tk.Frame(root, bg="#24496c", padx=16, pady=8)
     header.pack(fill="x")
-    tk.Label(header, text="Orienta360", font=("Segoe UI", 24, "bold"),
+    tk.Label(header, text="Orienta360", font=("Segoe UI", 19, "bold"),
              fg="white", bg="#24496c").pack(anchor="w")
-    tk.Label(header, text=("Canarias · Escritorio 0.26 · DEMO CIFRADA" if db is not None else "Canarias · Escritorio 0.26 · DEMO TEMPORAL"),
+    tk.Label(header, text=("Canarias · Escritorio 0.27 · DEMO CIFRADA" if db is not None else "Canarias · Escritorio 0.27 · DEMO TEMPORAL"),
              font=("Segoe UI", 11), fg="white", bg="#24496c").pack(anchor="w")
     if session is not None:
         tk.Label(header,text=f"Usuario: {session.login} | {session.role}",fg="white",bg="#24496c").pack(anchor="w")
-    tabs = ttk.Notebook(root)
-    tabs.pack(fill="both", expand=True)
+    shell=ttk.Frame(root)
+    shell.pack(fill="both",expand=True)
+    sidebar=ttk.Frame(shell,width=238)
+    sidebar.pack(side="left",fill="y")
+    ttk.Separator(shell,orient="vertical").pack(side="left",fill="y")
+    tabs=ttk.Notebook(shell,style="Workspace.TNotebook")
+    tabs.pack(side="left",fill="both",expand=True)
     academic = ttk.Frame(tabs)
     area = ttk.Frame(tabs, padding=18)
     technical=session is not None and session.role=="administrador"
@@ -149,6 +158,10 @@ def desktop(db,idle_seconds,session):
     category.trace_add("write", refresh)
     tree.bind("<<TreeviewSelect>>", details)
     refresh()
+    if not technical:
+        ttk.Button(sidebar,text="Buscar expediente",command=lambda:open_expediente(root,academic_db)).pack(fill="x",padx=8,pady=(8,0))
+    attach(sidebar,tabs)
+    ttk.Button(sidebar,text="Cerrar sesión" if db is not None else "Salir",command=root.destroy).pack(fill="x",padx=8,pady=8)
     root.mainloop()
 
 if __name__ == "__main__":
