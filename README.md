@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.21 — censo NEAE y seguimiento reservado
+## Estado: 0.22 — registro reservado de protocolos educativos
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -296,3 +296,14 @@ Nueva pestaña Censo NEAE (orientador, no administrador técnico): registro úni
 Las fechas se fijan manualmente según procedimiento aplicable, con fundamento obligatorio para una revisión programada. La Orden de 1/09/2010 y las instrucciones EOEP 2026-2027 son referencias a contrastar, no un algoritmo de plazos. Revisiones pendientes aparecen en la agenda por curso, con asunto genérico, y desaparecen al cerrar o cambian al reprogramar. No hay sincronización oficial, exportación masiva del censo, traslado automático de expedientes entre cursos ni aviso externo. Censo auxiliar, distinto del censo oficial de la Consejería y del anexo IV de recuento de informes EOEP.
 Esquema 11, migración desde esquemas 1–10 y auditoría de tablas y consulta individual. Hacer copia cifrada previa. Acceso SQL limitado al orientador en el modo persistente; no constituye control de acceso certificado. Pruebas: python -m unittest -v test_neae (8 casos programados). Validación integral pendiente. Solo datos ficticios.
 Siguiente prioridad: registro reservado de protocolos educativos, con fuentes vigentes, control de plazos y acceso restringido, sin evaluación automática de riesgo.
+
+
+## Fase 0.22: registro reservado de protocolos
+Fuentes públicas consultadas el 10/12/2026: índice de protocolos de Inspección, índice de formularios de riesgo suicida y Decreto 169/2026, de 30 de octubre (BOC 223, 09/11/2026): https://www.gobiernodecanarias.org/boc/2026/223/3844.html . Su disposición transitoria primera mantiene los protocolos específicos de acoso, violencia de género, riesgo suicida y protección de la infancia hasta su actualización. No se han cotejado íntegramente los procedimientos ni los anexos, y las URL de índice pueden cambiar. Verificar el original y su versión vigente en cada caso.
+- Pestaña Protocolos reservados del escritorio profesional. Cinco referencias: acoso/ciberacoso, intervención ante riesgo suicida, desprotección, violencia de género y acompañamiento a alumnado trans/diversidad de género (acompañamiento, no clasificación de riesgo).
+- Alta ficticia: alumno y matrícula, fecha, referencia DEMO-, función responsable y versión consultada, con fecha de revisión y fundamento opcionales. Se conserva la fuente pública seleccionada. No recopila escalas de riesgo, diagnóstico, ni evidencia clínica, ni genera recomendaciones de actuación. Las notas son administrativas de prueba.
+- Registro de comunicaciones ya realizadas, coordinación, documentos de referencia, revisiones y cierre comunicado por responsables. Los estados son internos, no fases ni decisiones oficiales. No se envían comunicaciones, no se activa/cierra un protocolo real ni se sustituyen actuaciones urgentes. Ante una urgencia real, aplicar inmediatamente el procedimiento del centro y llamar al 112 cuando corresponda.
+- Agenda: aviso genérico sin CIAL, identidad ni tipo de protocolo; acceder al módulo reservado para consultar. Las revisiones no se retiran por una actuación ordinaria. La fecha y su fundamento se establecen manualmente, no se calculan plazos oficiales. El ID interno se conserva en la consulta de agenda. No hay exportación masiva ni documentos oficiales cumplimentados.
+- Esquema 12: dos tablas nuevas, migración de 1–11, auditoría de modificaciones y consulta de detalle, restricción SQL al perfil orientador. No hay aún permisos individuales por caso, ni certificación de seguridad. Copia cifrada antes de actualizar.
+- Nueve pruebas programadas: python -m unittest -v test_protocolos. Pendiente ejecución integral y comprobación en Windows/SQLCipher. Exclusivamente datos ficticios.
+Siguiente fase: absentismo y prevención del abandono escolar, coordinación educativa y seguimiento de actuaciones.
