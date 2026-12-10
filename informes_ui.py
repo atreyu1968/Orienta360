@@ -5,7 +5,7 @@ from datetime import date
 from pathlib import Path
 from expediente import courses_for
 from academic_admin_ui import dialog
-from informes import TEMPLATES,fields,new_report,listing,get,update,preview_text,render
+from informes import TEMPLATES,fields,new_report,listing,get,update,preview_text,render,action_sources
 from catalogo import CATALOG
 
 def mount(tabs,db,selected):
@@ -74,6 +74,24 @@ def mount(tabs,db,selected):
             if created:
                 edit_window(aid,created[0])
         dialog(frame,"Nuevo informe interno",[("Curso",next(iter(courses)),list(courses)),("Fecha",date.today().isoformat(),None),("Modelo interno",next(iter(opts)),list(opts))],action,after)
+    def from_action():
+        aid=selected()
+        if aid is None:
+            return
+        course=db.execute("SELECT id FROM cursos_academicos WHERE estado='activo'").fetchone()
+        opts={f"{day} | {kind} | #{iid}":(iid,code) for iid,day,kind,code in action_sources(db,aid,course[0])} if course else {}
+        if not opts:
+            messagebox.showinfo("Informes","No hay entrevistas o asesoramientos compatibles en el curso activo.",parent=frame)
+            return
+        created=[]
+        def action(v):
+            iid,code=opts[v["Actuación"]]
+            created.append(new_report(db,aid,course[0],v["Fecha"],code,{k:"" for k in fields(code)},source_action=iid))
+        def after():
+            refresh()
+            if created:
+                edit_window(aid,created[0])
+        dialog(frame,"Crear borrador desde actuación",[("Actuación",next(iter(opts)),list(opts)),("Fecha",date.today().isoformat(),None)],action,after)
     def current():
         sel=t.selection()
         aid=selected()
@@ -118,7 +136,7 @@ def mount(tabs,db,selected):
             messagebox.showerror("Exportación",str(exc),parent=frame)
     bar=ttk.Frame(frame)
     bar.pack(fill="x")
-    for label,cmd in [("Nuevo informe",add),("Abrir / editar",edit),("Vista previa",show),("PDF",lambda:export("pdf")),("Word",lambda:export("docx")),("ODT / Writer",lambda:export("odt"))]:
+    for label,cmd in [("Nuevo informe",add),("Desde actuación",from_action),("Abrir / editar",edit),("Vista previa",show),("PDF",lambda:export("pdf")),("Word",lambda:export("docx")),("ODT / Writer",lambda:export("odt"))]:
         ttk.Button(bar,text=label,command=cmd).pack(side="left",padx=3)
     t.bind("<Double-1>",lambda e:edit())
     return refresh
