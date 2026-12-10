@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.22 — registro reservado de protocolos educativos
+## Estado: 0.23 — absentismo y continuidad formativa
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -307,3 +307,13 @@ Fuentes públicas consultadas el 10/12/2026: índice de protocolos de Inspecció
 - Esquema 12: dos tablas nuevas, migración de 1–11, auditoría de modificaciones y consulta de detalle, restricción SQL al perfil orientador. No hay aún permisos individuales por caso, ni certificación de seguridad. Copia cifrada antes de actualizar.
 - Nueve pruebas programadas: python -m unittest -v test_protocolos. Pendiente ejecución integral y comprobación en Windows/SQLCipher. Exclusivamente datos ficticios.
 Siguiente fase: absentismo y prevención del abandono escolar, coordinación educativa y seguimiento de actuaciones.
+
+
+## Fase 0.23: absentismo y continuidad formativa
+Referencia pública: Decreto 174/2018, de 3 de diciembre, BOC 242 de 14/12/2018, https://www.gobiernodecanarias.org/boc/2018/242/001.html y Resolución 2/2019, de 23 de enero, accesible desde el índice de instrucciones de Inspección. No se automatizan umbrales, plazos normativos ni comunicaciones. El seguimiento auxiliar no sustituye las funciones de tutoría, Jefatura, Dirección ni servicios municipales.
+- Pestaña Absentismo y continuidad: un seguimiento abierto por alumno y curso; alta por absentismo comunicado, prevención del abandono o continuidad/reincorporación; origen, objetivos, responsable, fecha de revisión. Filtro por curso, CIAL/nombre y estado. Se puede acceder al expediente.
+- Entrevistas, coordinación con tutoría/Jefatura/servicios externos, orientación formativa, acuerdos, revisión y cierre interno. Se conserva historial, una actuación ordinaria no modifica el aviso pendiente. Las revisiones aparecen en agenda sin CIAL ni identidad.
+- Resumen voluntario de asistencia de un periodo: sesiones computadas y ausencias injustificadas, fuente de prueba DEMO-, porcentaje descriptivo. No importa ni sincroniza Pincel eKade, no pasa lista, no clasifica absentismo oficial ni suma periodos solapados. El profesional verifica la fuente y el denominador.
+- Memoria e informes periódicos: dos indicadores agregados, nuevos alumnos en seguimiento y actuaciones por periodo. Los recuentos 1–4 se muestran como intervalo, no garantiza anonimato. No se recuperan notas individuales.
+- Esquema 13, dos tablas nuevas, migración desde 1–12, registro de modificaciones y consulta de detalle, acceso desde perfil orientador. Copia cifrada antes de actualizar. Ocho pruebas nuevas programadas (test_asistencia). Pendiente ejecución integral, verificación en Windows y validación de seguridad. No se generan aún informes individuales específicos ni se traspasan seguimientos abiertos entre cursos. Solo datos ficticios.
+Siguiente fase: orientación académica y vocacional, itinerarios y seguimiento de decisiones formativas.
