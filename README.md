@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.7 — expediente individual y actuaciones de demostración
+## Estado: 0.8 — solicitudes, representantes y adjuntos sintéticos
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -137,3 +137,16 @@ Desde Cursos y alumnado, seleccionar un alumno y pulsar «Expediente individual�
 ## Actualización del almacén de demostración
 Antes de abrir una base creada con la 0.6, realizar una copia cifrada con el comando copia. La versión 0.7 migra automáticamente el esquema interno 1 a 2 al abrir en una transacción, sin eliminar los datos existentes. Las operaciones de copia/restauración no migran el archivo de origen. Se conserva la compatibilidad de lectura para copiar el esquema 1. No se admite volver a abrir un almacén migrado con versiones antiguas; conservar la copia previa. Migración publicada pero pendiente de validación efectiva en Windows.
 Pruebas: `python -m unittest -v test_expediente` (incluye una prueba de migración que simula la estructura anterior con datos ficticios). No usar expedientes reales.
+
+
+## Fase 0.8: tramitación de solicitudes
+Abrir el expediente individual y seleccionar la pestaña Solicitudes. Registrar una solicitud ficticia con curso activo, fecha, origen, motivo y prioridad seleccionada manualmente. El flujo es recibida → en revisión → en intervención → cerrada. Es posible archivar antes de iniciar la intervención, con una nota justificativa. Para iniciar intervención se debe crear previamente una actuación abierta del mismo alumno y curso en la pestaña Actuaciones, y seleccionarla al tramitar. El cierre requiere que la actuación vinculada esté cerrada. Se mantiene la matrícula original y el historial de estados y notas. No existe todavía bandeja global de solicitudes ni recepción electrónica por parte de profesores. La prioridad no constituye valoración clínica ni decisión automática.
+
+La pestaña Representantes admite exclusivamente nombres ficticios, vínculo y estado de acreditación de ejemplo. No verifica jurídicamente la representación ni incorpora teléfonos, direcciones o documentos de identidad.
+
+La pestaña Adjuntos de prueba genera un documento de texto fijo en memoria, asociado al alumno y curso, con tamaño y SHA-256. Se almacena como BLOB dentro del almacén SQLCipher en modo persistente; la lectura verifica la huella y muestra el texto dentro de la aplicación sin crear un archivo en claro. No permite importar ni exportar documentos reales. La huella comprueba integridad básica, no autenticidad documental. El modo temporal no persiste.
+
+## Migración 0.8
+Realizar copia cifrada antes de abrir un almacén anterior. El esquema interno 3 amplía las versiones 1 y 2 mediante una transacción, conserva las tablas existentes e incorpora auditoría de las nuevas tablas. El comando de copia no migra el origen. No abrir el esquema 3 con versiones anteriores.
+
+Pruebas: `python -m unittest -v test_solicitudes test_expediente`. Se han añadido nueve pruebas de solicitudes, trazabilidad, representantes y adjuntos. Su ejecución y las pruebas de cifrado y de interfaz siguen pendientes de verificación. Pendiente asimismo la autenticación individual, permisos, auditoría de lecturas, importación controlada de adjuntos, bandeja global, originales oficiales y generador documental. No introducir datos reales.
