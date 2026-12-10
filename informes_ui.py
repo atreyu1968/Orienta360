@@ -1,0 +1,124 @@
+"""Interfaz de informes internos de demostración."""
+import tkinter as tk
+from tkinter import ttk,messagebox,filedialog
+from datetime import date
+from pathlib import Path
+from expediente import courses_for
+from academic_admin_ui import dialog
+from informes import TEMPLATES,fields,new_report,listing,get,update,preview_text,render
+from catalogo import CATALOG
+
+def mount(tabs,db,selected):
+    frame=ttk.Frame(tabs,padding=10)
+    tabs.add(frame,text="Informes internos")
+    ttk.Label(frame,text="DEMO: modelos internos no oficiales. No introducir datos reales.",wraplength=680).pack(anchor="w")
+    t=ttk.Treeview(frame,columns=("fecha","modelo","estado","revision"),show="headings",height=6,selectmode="browse")
+    for col,w in zip(("fecha","modelo","estado","revision"),(105,330,100,80)):
+        t.heading(col,text=col.capitalize())
+        t.column(col,width=w)
+    t.pack(fill="both",expand=True,pady=8)
+    def refresh():
+        t.delete(*t.get_children())
+        aid=selected()
+        if aid is not None:
+            for rid,day,code,state,rev in listing(db,aid):
+                t.insert("","end",iid=str(rid),values=(day,code+" · "+TEMPLATES.get(code,(code,))[0],state,rev))
+    def edit_window(aid,rid):
+        report=get(db,aid,rid)
+        win=tk.Toplevel(frame)
+        win.title("Informe interno de demostración")
+        win.geometry("780x640")
+        win.transient(frame.winfo_toplevel())
+        win.grab_set()
+        ttk.Label(win,text=report["contenido"]["titulo"]+" — NO OFICIAL",font=("Segoe UI",13,"bold")).pack(pady=8)
+        ttk.Label(win,text=report["contenido"]["cial"]+" | "+report["contenido"]["curso"]).pack()
+        body=ttk.Frame(win,padding=10)
+        body.pack(fill="both",expand=True)
+        widgets={}
+        for key in fields(report["codigo"]):
+            ttk.Label(body,text=key).pack(anchor="w")
+            widget=tk.Text(body,height=3,wrap="word")
+            widget.insert("1.0",report["contenido"]["campos"][key])
+            widget.pack(fill="both",expand=True,pady=(0,5))
+            widgets[key]=widget
+            if report["estado"]!="borrador":
+                widget.configure(state="disabled")
+        def save(review=False):
+            if review and not messagebox.askyesno("Revisar","¿Marcar como revisado? No podrá editarse después.",parent=win):
+                return
+            try:
+                update(db,aid,rid,report["revision"],{k:w.get("1.0","end-1c") for k,w in widgets.items()},review)
+                win.destroy()
+                refresh()
+            except Exception as exc:
+                messagebox.showerror("Informe",str(exc),parent=win)
+        buttons=ttk.Frame(win,padding=8)
+        buttons.pack(fill="x")
+        if report["estado"]=="borrador":
+            ttk.Button(buttons,text="Guardar borrador",command=save).pack(side="left")
+            ttk.Button(buttons,text="Guardar y revisar",command=lambda:save(True)).pack(side="left",padx=5)
+        ttk.Button(buttons,text="Cerrar",command=win.destroy).pack(side="right")
+    def add():
+        aid=selected()
+        courses={f"{a}-{b}":cid for cid,a,b,s in courses_for(db,aid) if s=="activo"} if aid is not None else {}
+        if not courses:
+            messagebox.showinfo("Informes","Seleccione un alumno con curso activo.",parent=frame)
+            return
+        opts={f"{k} | {v[0]}":k for k,v in TEMPLATES.items()}
+        created=[]
+        def action(v):
+            code=opts[v["Modelo interno"]]
+            created.append(new_report(db,aid,courses[v["Curso"]],v["Fecha"],code,{k:"" for k in fields(code)}))
+        def after():
+            refresh()
+            if created:
+                edit_window(aid,created[0])
+        dialog(frame,"Nuevo informe interno",[("Curso",next(iter(courses)),list(courses)),("Fecha",date.today().isoformat(),None),("Modelo interno",next(iter(opts)),list(opts))],action,after)
+    def current():
+        sel=t.selection()
+        aid=selected()
+        return (aid,int(sel[0])) if sel and aid is not None else None
+    def edit():
+        pair=current()
+        if pair:
+            edit_window(*pair)
+    def show():
+        pair=current()
+        if not pair:
+            return
+        report=get(db,*pair)
+        win=tk.Toplevel(frame)
+        win.title("Previsualización — modelo no oficial")
+        win.geometry("700x540")
+        box=tk.Text(win,wrap="word")
+        box.insert("1.0",preview_text(report))
+        box.configure(state="disabled")
+        box.pack(fill="both",expand=True,padx=12,pady=12)
+    def export(fmt):
+        pair=current()
+        if not pair:
+            return
+        report=get(db,*pair)
+        if report["estado"]!="revisado":
+            messagebox.showinfo("Exportar","Revise el informe antes de exportar.",parent=frame)
+            return
+        if not messagebox.askyesno("Exportación en claro","El documento ficticio se guardará SIN CIFRAR fuera de la base. No utilice carpetas sincronizadas. ¿Continuar?",parent=frame):
+            return
+        path=filedialog.asksaveasfilename(parent=frame,defaultextension="."+fmt,initialfile="DEMO-informe-"+str(report["id"])+"."+fmt,filetypes=[(fmt.upper(),"*."+fmt)])
+        if not path:
+            return
+        try:
+            if Path(path).suffix.lower()!="."+fmt:
+                raise ValueError("Extensión incorrecta.")
+            payload=render(report,fmt)
+            with Path(path).open("xb") as f:
+                f.write(payload)
+            messagebox.showinfo("Exportación","Archivo ficticio generado.",parent=frame)
+        except Exception as exc:
+            messagebox.showerror("Exportación",str(exc),parent=frame)
+    bar=ttk.Frame(frame)
+    bar.pack(fill="x")
+    for label,cmd in [("Nuevo informe",add),("Abrir / editar",edit),("Vista previa",show),("PDF",lambda:export("pdf")),("Word",lambda:export("docx"))]:
+        ttk.Button(bar,text=label,command=cmd).pack(side="left",padx=3)
+    t.bind("<Double-1>",lambda e:edit())
+    return refresh
