@@ -12,6 +12,7 @@ from informes import install as install_informes
 from configuracion import install as install_config
 from diversidad import install as install_diversidad
 from agenda import install as install_agenda
+from institucional import install as install_institutional
 
 FIELDS = ("cial", "nombre", "apellidos")
 MAX_ROWS = 5000
@@ -32,6 +33,7 @@ def initialise_demo(db):
     install_config(db)
     install_diversidad(db)
     install_agenda(db)
+    install_institutional(db)
     db.executescript("""
     INSERT INTO cursos_academicos VALUES (1,2026,2027,'activo'),(2,2027,2028,'planificado');
     INSERT INTO ensenanzas VALUES (1,'ESO','ESO','ESO',NULL),(2,'FPGM','GA','Gestión Administrativa','Administración y Gestión'),(3,'FPGS','AF','Administración y Finanzas','Administración y Gestión');
