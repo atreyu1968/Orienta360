@@ -5,6 +5,7 @@ from datetime import date
 from expediente import search,courses_for,timeline,new_action,detail,follow_up,KINDS
 from academic_demo import history
 from academic_admin_ui import dialog
+from solicitudes_ui import mount as mount_requests
 
 def open_expediente(parent,db,initial=None):
     win=tk.Toplevel(parent)
@@ -83,6 +84,7 @@ def open_expediente(parent,db,initial=None):
         chooser.configure(values=list(courseopts))
         course.set("Todos")
         refresh_actions()
+        refresh_requests()
     def refresh_search(*_):
         old=selected() if initial is None or student.get() else initial
         options.clear()
@@ -127,6 +129,7 @@ def open_expediente(parent,db,initial=None):
     ttk.Button(bar,text="Añadir seguimiento / cerrar",command=follow).pack(side="left",padx=6)
     ttk.Button(area,text="Cerrar expediente",command=win.destroy).pack(anchor="e",pady=(8,0))
     at.bind("<<TreeviewSelect>>",show_detail)
+    refresh_requests=mount_requests(tabs,db,selected,refresh_actions)
     course.trace_add("write",refresh_actions)
     student.trace_add("write",refresh_student)
     query.trace_add("write",refresh_search)
