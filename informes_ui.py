@@ -255,8 +255,9 @@ def mount(tabs,db,selected):
         ttk.Button(buttons,text="Cerrar",command=win.destroy).pack(side="right")
     bar=ttk.Frame(frame)
     bar.pack(fill="x")
-    for label,cmd in [("Nuevo informe",add),("Anexo auxiliar",from_annex),("Desde actuación",from_action),("Abrir / editar",edit),("Vista previa",show),("PDF",lambda:export("pdf")),("Word",lambda:export("docx")),("ODT / Writer",lambda:export("odt"))]:
-        ttk.Button(bar,text=label,command=cmd).pack(side="left",padx=3)
+    for i,(label,cmd) in enumerate([("Nuevo informe",add),("Anexo auxiliar",from_annex),("Desde actuación",from_action),("Abrir / editar",edit),("Vista previa",show),("PDF",lambda:export("pdf")),("Word",lambda:export("docx")),("ODT / Writer",lambda:export("odt"))]):
+        ttk.Button(bar,text=label,command=cmd).grid(row=i//4,column=i%4,sticky="ew",padx=3,pady=3)
+    for i in range(4): bar.columnconfigure(i,weight=1)
     ttk.Button(frame,text="Prueba visual anexo 3B (PDF)",command=visual_annex).pack(anchor="w",pady=4)
     t.bind("<Double-1>",lambda e:edit())
     return refresh
