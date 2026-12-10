@@ -89,6 +89,9 @@ def render(data,digest,report):
         except UnicodeEncodeError: raise ValueError("Caracteres no representables en la plantilla.") from None
         while size>6 and stringWidth(text,"Helvetica-Bold",size)>limit*sx: size-=.25
         if stringWidth(text,"Helvetica-Bold",size)>limit*sx: raise ValueError("Campo demasiado largo; revise el borrador.")
+        c.setFillColorRGB(1,1,1)
+        c.rect(x*sx,ph-(y+2)*sy,limit*sx,12*sy,stroke=0,fill=1)
+        c.setFillColorRGB(0,.15,.4)
         c.setFont("Helvetica-Bold",size)
         c.drawString(*xy(x,y),text)
     fill(282,330,268,f["Tutor/a (ficticio)"])
@@ -103,6 +106,7 @@ def render(data,digest,report):
     x,y=xy(214,616 if decision=="Primer año" else 646)
     c.line(x,y-2,x+3,y+1)
     c.line(x,y+1,x+5,y-3)
+    c.setFillColorRGB(.65,.12,.12)
     c.setFont("Helvetica-Bold",10)
     c.drawCentredString(pw/2,ph-690,"COPIA DE TRABAJO - NO FIRMAR NI TRAMITAR")
     c.setFont("Helvetica",8)
