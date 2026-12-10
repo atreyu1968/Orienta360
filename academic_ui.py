@@ -2,6 +2,7 @@
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from pathlib import Path
+from expediente_ui import open_expediente
 from academic_admin_ui import new_year, choose_active, new_teaching, group_editor, transfer_dialog
 from academic_demo import open_demo, group_list, roster, history, parse_csv, preview, apply_import, DEMO_CSV, MAX_BYTES
 
@@ -108,7 +109,13 @@ def mount(parent,db=None):
                 messagebox.showerror("CSV",str(exc),parent=parent)
     actions=ttk.Frame(area)
     actions.pack(fill="x",pady=8)
-    ttk.Button(actions,text="Historial",command=show_history).pack(side="left")
+    def expediente_selected():
+        sel=table.selection()
+        aid=int(table.item(sel[0],"tags")[0]) if sel else None
+        open_expediente(parent,db,aid)
+    ttk.Button(actions,text="Expediente individual",command=expediente_selected).pack(side="left")
+    ttk.Button(actions,text="Historial",command=show_history).pack(side="left",padx=5)
+    table.bind("<Double-1>",lambda e:expediente_selected())
     ttk.Button(actions,text="Importar CSV ficticio",command=choose).pack(side="left",padx=5)
     ttk.Button(actions,text="Probar CSV de ejemplo",command=lambda:import_csv(DEMO_CSV.encode())).pack(side="left")
     def reload_groups():
