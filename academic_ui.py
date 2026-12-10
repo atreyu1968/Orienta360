@@ -2,6 +2,7 @@
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from pathlib import Path
+from permisos import record
 from expediente_ui import open_expediente
 from academic_admin_ui import new_year, choose_active, new_teaching, group_editor, transfer_dialog
 from academic_demo import open_demo, group_list, roster, history, parse_csv, preview, apply_import, DEMO_CSV, MAX_BYTES
@@ -35,6 +36,7 @@ def mount(parent,db=None):
     ttk.Label(area,textvariable=status).pack(anchor="w")
     def refresh(*_):
         gid=groups[selection.get()]
+        record(db,"LECTURA_GRUPO","grupos",gid)
         year=db.execute("SELECT c.inicio FROM cursos_academicos c JOIN grupos g ON g.curso_id=c.id WHERE g.id=?",(gid,)).fetchone()[0]
         if _ or not date_var.get():
             date_var.set(f"{year}-09-10")
@@ -47,6 +49,7 @@ def mount(parent,db=None):
         if not sel:
             return
         aid=int(table.item(sel[0],"tags")[0])
+        record(db,"LECTURA_HISTORIAL","alumnado",aid)
         win=tk.Toplevel(parent)
         win.title("Historial académico de demostración")
         win.geometry("760x300")
