@@ -9,6 +9,7 @@ from academic_admin_ui import dialog
 from informes import TEMPLATES,fields,new_report,listing,get,update,preview_text,render,action_sources
 from catalogo import CATALOG
 import formularios_aux as aux
+import psicopedagogia_aux as psi
 
 def mount(tabs,db,selected):
     frame=ttk.Frame(tabs,padding=10)
@@ -35,6 +36,8 @@ def mount(tabs,db,selected):
         win.grab_set()
         ttk.Label(win,text=report["contenido"]["titulo"]+" — NO OFICIAL",font=("Segoe UI",13,"bold")).pack(pady=8)
         ttk.Label(win,text=report["contenido"]["cial"]+" | "+report["contenido"]["curso"]).pack()
+        if report["codigo"] in psi.MODELS:
+            ttk.Label(win,text="Solo datos ficticios. Indique No procede cuando corresponda; no invente valoraciones.",wraplength=730).pack(pady=4)
         outer=ttk.Frame(win)
         outer.pack(fill="both",expand=True)
         canvas=tk.Canvas(outer,highlightthickness=0)
@@ -103,15 +106,17 @@ def mount(tabs,db,selected):
         models={k+" | "+v[0]:k for k,v in aux.MODELS.items()}
         ratings={"Sin reutilizar":None}
         ratings.update({f"{day} | valoración #{i}":i for i,day in aux.sources(db,aid,course[0])})
+        previous={"No aplicable":None}
+        previous.update({f"{day} | {code} | #{i}":i for i,day,code in psi.previous_reports(db,aid)})
         created=[]
         def action(v):
             code=models[v["Anexo de referencia"]]
-            created.append(new_report(db,aid,course[0],v["Fecha"],code,{k:"" for k in fields(code)},competency_id=ratings[v["Valoración ESO (solo 3B)"]]))
+            created.append(new_report(db,aid,course[0],v["Fecha"],code,{k:"" for k in fields(code)},competency_id=ratings[v["Valoración ESO (solo 3B)"]],previous_id=previous[v["Informe previo (solo actualización)"]]))
         def after():
             refresh()
             if created:
                 edit_window(aid,created[0])
-        dialog(frame,"Ficha auxiliar NO OFICIAL",[("Anexo de referencia",next(iter(models)),list(models)),("Fecha",date.today().isoformat(),None),("Valoración ESO (solo 3B)","Sin reutilizar",list(ratings))],action,after)
+        dialog(frame,"Ficha auxiliar NO OFICIAL",[("Anexo de referencia",next(iter(models)),list(models)),("Fecha",date.today().isoformat(),None),("Valoración ESO (solo 3B)","Sin reutilizar",list(ratings)),("Informe previo (solo actualización)","No aplicable",list(previous))],action,after)
     def from_action():
         aid=selected()
         if aid is None:
