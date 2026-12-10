@@ -2,6 +2,7 @@
 import tkinter as tk
 from tkinter import ttk,messagebox
 from datetime import date
+from permisos import record
 from academic_admin_ui import dialog
 from expediente import courses_for
 from solicitudes import (requests,request_events,new_request,transition,TRANSITIONS,
@@ -118,6 +119,7 @@ def mount(tabs,db,selected,refresh_actions):
         aid=selected()
         if sel and aid is not None:
             try:
+                record(db,"LECTURA_ADJUNTO","adjuntos",int(sel[0]))
                 payload=read_attachment(db,aid,int(sel[0]))
                 messagebox.showinfo("Contenido de ejemplo",payload.decode("utf-8"),parent=docs)
             except Exception:
