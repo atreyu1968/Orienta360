@@ -8,6 +8,7 @@ from expediente import courses_for
 from academic_admin_ui import dialog
 from informes import TEMPLATES,fields,new_report,listing,get,update,preview_text,render,action_sources
 from catalogo import CATALOG
+import formularios_aux as aux
 
 def mount(tabs,db,selected):
     frame=ttk.Frame(tabs,padding=10)
@@ -23,7 +24,7 @@ def mount(tabs,db,selected):
         aid=selected()
         if aid is not None:
             for rid,day,code,state,rev in listing(db,aid):
-                t.insert("","end",iid=str(rid),values=(day,code+" · "+TEMPLATES.get(code,(code,))[0],state,rev))
+                t.insert("","end",iid=str(rid),values=(day,code+" · "+(TEMPLATES|aux.MODELS).get(code,(code,))[0],state,rev))
     def edit_window(aid,rid):
         record(db,"LECTURA_INFORME","informes_demo",rid)
         report=get(db,aid,rid)
@@ -34,11 +35,27 @@ def mount(tabs,db,selected):
         win.grab_set()
         ttk.Label(win,text=report["contenido"]["titulo"]+" — NO OFICIAL",font=("Segoe UI",13,"bold")).pack(pady=8)
         ttk.Label(win,text=report["contenido"]["cial"]+" | "+report["contenido"]["curso"]).pack()
-        body=ttk.Frame(win,padding=10)
-        body.pack(fill="both",expand=True)
+        outer=ttk.Frame(win)
+        outer.pack(fill="both",expand=True)
+        canvas=tk.Canvas(outer,highlightthickness=0)
+        scroll=ttk.Scrollbar(outer,orient="vertical",command=canvas.yview)
+        canvas.configure(yscrollcommand=scroll.set)
+        scroll.pack(side="right",fill="y")
+        canvas.pack(side="left",fill="both",expand=True)
+        body=ttk.Frame(canvas,padding=10)
+        item=canvas.create_window((0,0),window=body,anchor="nw")
+        body.bind("<Configure>",lambda e:canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.bind("<Configure>",lambda e:canvas.itemconfigure(item,width=e.width))
         widgets={}
+        choices={}
         for key in fields(report["codigo"]):
             ttk.Label(body,text=key).pack(anchor="w")
+            if report["codigo"] in aux.MODELS and key in aux.CHOICES:
+                var=tk.StringVar(value=report["contenido"]["campos"][key])
+                widget=ttk.Combobox(body,textvariable=var,values=aux.CHOICES[key],state="readonly" if report["estado"]=="borrador" else "disabled")
+                widget.pack(fill="x",pady=(0,5))
+                choices[key]=var
+                continue
             widget=tk.Text(body,height=3,wrap="word")
             widget.insert("1.0",report["contenido"]["campos"][key])
             widget.pack(fill="both",expand=True,pady=(0,5))
@@ -49,7 +66,7 @@ def mount(tabs,db,selected):
             if review and not messagebox.askyesno("Revisar","¿Marcar como revisado? No podrá editarse después.",parent=win):
                 return
             try:
-                update(db,aid,rid,report["revision"],{k:w.get("1.0","end-1c") for k,w in widgets.items()},review)
+                update(db,aid,rid,report["revision"],({k:w.get("1.0","end-1c") for k,w in widgets.items()}|{k:v.get() for k,v in choices.items()}),review)
                 win.destroy()
                 refresh()
             except Exception as exc:
@@ -76,6 +93,25 @@ def mount(tabs,db,selected):
             if created:
                 edit_window(aid,created[0])
         dialog(frame,"Nuevo informe interno",[("Curso",next(iter(courses)),list(courses)),("Fecha",date.today().isoformat(),None),("Modelo interno",next(iter(opts)),list(opts))],action,after)
+    def from_annex():
+        aid=selected()
+        if aid is None:
+            return
+        course=db.execute("SELECT id FROM cursos_academicos WHERE estado='activo'").fetchone()
+        if not course:
+            return
+        models={k+" | "+v[0]:k for k,v in aux.MODELS.items()}
+        ratings={"Sin reutilizar":None}
+        ratings.update({f"{day} | valoración #{i}":i for i,day in aux.sources(db,aid,course[0])})
+        created=[]
+        def action(v):
+            code=models[v["Anexo de referencia"]]
+            created.append(new_report(db,aid,course[0],v["Fecha"],code,{k:"" for k in fields(code)},competency_id=ratings[v["Valoración ESO (solo 3B)"]]))
+        def after():
+            refresh()
+            if created:
+                edit_window(aid,created[0])
+        dialog(frame,"Ficha auxiliar NO OFICIAL",[("Anexo de referencia",next(iter(models)),list(models)),("Fecha",date.today().isoformat(),None),("Valoración ESO (solo 3B)","Sin reutilizar",list(ratings))],action,after)
     def from_action():
         aid=selected()
         if aid is None:
@@ -141,7 +177,7 @@ def mount(tabs,db,selected):
             messagebox.showerror("Exportación",str(exc),parent=frame)
     bar=ttk.Frame(frame)
     bar.pack(fill="x")
-    for label,cmd in [("Nuevo informe",add),("Desde actuación",from_action),("Abrir / editar",edit),("Vista previa",show),("PDF",lambda:export("pdf")),("Word",lambda:export("docx")),("ODT / Writer",lambda:export("odt"))]:
+    for label,cmd in [("Nuevo informe",add),("Anexo auxiliar",from_annex),("Desde actuación",from_action),("Abrir / editar",edit),("Vista previa",show),("PDF",lambda:export("pdf")),("Word",lambda:export("docx")),("ODT / Writer",lambda:export("odt"))]:
         ttk.Button(bar,text=label,command=cmd).pack(side="left",padx=3)
     t.bind("<Double-1>",lambda e:edit())
     return refresh
