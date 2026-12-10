@@ -2,6 +2,7 @@
 from datetime import date
 from expediente import iso,clean
 from solicitudes import active_enrolment
+from curriculo_fp import make_reference,PREFIX
 TABLES=("medidas_demo","medidas_revision_demo")
 GENERAL=("Apoyo educativo","Necesidades de apoyo observadas","Accesibilidad","Coordinación educativa")
 ESO=("Adaptación curricular propuesta","PEP propuesto","PDC propuesto","PROMECO propuesto")
@@ -39,7 +40,7 @@ def validate_review(day,review):
     if review and iso(review)<day:
         raise ValueError("La revisión no puede ser anterior a la fecha de registro.")
     return review or None
-def create_measure(db,aid,course,day,kind,barriers,goals,actions,owner,reference="",review=""):
+def create_measure(db,aid,course,day,kind,barriers,goals,actions,owner,reference="",review="",curriculum=None):
     iso(day)
     review=validate_review(day,review)
     with db:
@@ -47,6 +48,12 @@ def create_measure(db,aid,course,day,kind,barriers,goals,actions,owner,reference
         mid=active_enrolment(db,aid,course,day)
         if kind not in types_for(stage_for(db,mid)):
             raise ValueError("Tipo de medida incompatible con la enseñanza.")
+        if curriculum is not None:
+            if kind not in FP or reference.strip():
+                raise ValueError("Seleccione referencia curricular o manual, no ambas.")
+            reference=make_reference(db,aid,course,day,*curriculum)
+        elif reference.startswith(PREFIX):
+            raise ValueError("Utilice el selector curricular para referencias estructuradas.")
         if kind in FP and not reference.strip():
             raise ValueError("Indique módulo/RA/CE o contexto formativo FEOE afectado.")
         mid_measure=db.execute("""INSERT INTO medidas_demo(alumno_id,curso_id,matricula_id,fecha,tipo,barreras,objetivos,acciones,responsable,referencia,revision,estado)
