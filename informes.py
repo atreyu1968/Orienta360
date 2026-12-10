@@ -3,7 +3,6 @@ import json
 from datetime import date
 from expediente import clean, iso
 from solicitudes import active_enrolment
-from catalogo import CATALOG
 
 TABLES=("informes_demo",)
 TEMPLATES={
@@ -77,7 +76,7 @@ def sections(report):
       ("Registro",f"{report['codigo']} · modelo interno v{report['version']} · informe {report['id']} · {report['fecha']} · {report['estado']}"),
       *p["campos"].items()]
 def preview_text(report):
-    return "DEMONSTRACIÓN — NO OFICIAL\n"+report["contenido"]["titulo"]+"\n\n"+"\n\n".join(k+"\n"+v for k,v in sections(report))
+    return "DEMOSTRACIÓN — NO OFICIAL\n"+report["contenido"]["titulo"]+"\n\n"+"\n\n".join(k+"\n"+v for k,v in sections(report))
 def render(report,fmt):
     """Genera en memoria; no escribe archivos temporales. Solo informes revisados."""
     if report["estado"]!="revisado":
