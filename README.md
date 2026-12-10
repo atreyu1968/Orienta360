@@ -373,7 +373,7 @@ Esquema 15 sin cambios. Siete pruebas nuevas programadas (test_mantenimiento), i
 
 
 ## Fase 0.29: preparación del instalador Windows
-**No existe todavía un instalador validado ni firmado.** Esta fase incorpora la receta de compilación, no una versión de producción.
+**Primer instalador de demostración compilado el 10/12/2026.** No firmado, pendiente de validación completa de instalación y seguridad. No es una versión de producción.
 
 ### Compilar en un equipo Windows de desarrollo
 1. Obtener el código del repositorio. Usar Python 3.13 x64 y [Inno Setup 6](https://jrsoftware.org/isinfo.php), descargados de sus fuentes oficiales. No ejecutar como administrador.
@@ -392,3 +392,12 @@ En Actions → Compilar instalador DEMO Windows, ejecutar Run workflow sobre mai
 
 ### Instalación y actualización (una vez exista un binario comprobado)
 Instalación por usuario, sin elevación solicitada, en %LOCALAPPDATA%\Programs\Orienta360. Acceso en menú Inicio y opcional en escritorio. El almacén predeterminado sigue en %LOCALAPPDATA%\Orienta360\demo\orienta-demo.db, fuera de la carpeta de programa. No requiere Python en el equipo de destino si el empaquetado está completo. Para actualizar: cerrar sesión, crear copia cifrada comprobada, cerrar el programa e instalar la nueva versión sobre la anterior con el mismo AppId. No se borra el almacén predeterminado al desinstalar. No guardar datos en la carpeta de programa. No hay actualizador automático. Probar instalación limpia, actualización, recuperación y desinstalación en Windows 10 y 11 antes de distribuir. Pendientes firma Authenticode, revisión de licencias de dependencias, lista completa de componentes, verificación DPI, seguridad y aprobación institucional. No usar expedientes reales.
+
+
+### Resultado de compilación verificado — 10/12/2026
+- [Descargar ZIP del instalador 0.29 DEMO x64](https://github.com/atreyu1968/Orienta360/actions/runs/48671460875/artifacts/16468325104) (27.651.188 bytes, disponible hasta 24/12/2026 23:22 UTC salvo cambios de conservación).
+- [Registro de compilación](https://github.com/atreyu1968/Orienta360/actions/runs/48671460875/job/149598301845): 228 pruebas ejecutadas en 44,226 s; OK. Autoprueba empaquetada OK, SQLCipher 4.20.0 community. Motor PDF, DOCX, ODT, PDFium y Tk verificados mediante datos sintéticos. Inno Setup generó el EXE y publicó el ZIP con SHA256SUMS.txt.
+- [Diagnóstico](https://github.com/atreyu1968/Orienta360/actions/runs/48671460875/artifacts/16466759011), disponible durante 7 días.
+- Para ensayar en un equipo autorizado: extraer el ZIP, comparar Get-FileHash -Algorithm SHA256 del EXE con SHA256SUMS.txt, instalar solo si la política del centro lo permite y utilizar únicamente datos ficticios. El hash no acredita identidad del editor; no omitir alertas de seguridad. 
+- Desde el menú Inicio abrir Orienta360, crear almacén de prueba, configurar cuenta administradora con frase distinta, crear orientador, acceder con esta cuenta y comprobar un expediente ficticio. Cerrar sesión y comprobar copia/restauración a una ruta nueva.
+- Flujo separado Validate installer (Validar instalador DEMO 0.29): descarga este artefacto exacto, comprueba hash, instala, ejecuta autoprueba, reinstala la misma versión y desinstala, verificando conservación de un marcador sintético externo al programa. Pendiente resultado. No equivale a una prueba en Windows 10/11 de usuario final ni a una actualización entre versiones.
