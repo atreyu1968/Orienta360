@@ -5,6 +5,7 @@ import json
 from expediente import clean
 from configuracion import COMPETENCIAS,LEVELS
 from originales import source
+import psicopedagogia_aux as psi
 
 COMMON=("Director/a (ficticio)","Representante legal (ficticio)","DNI de prueba","Domicilio de notificación ficticio","Lugar de firma previsto")
 MODELS={
@@ -13,11 +14,14 @@ MODELS={
  "AUX-DIV-3B":("Ficha preparatoria — idoneidad PDC",("Tutor/a (ficticio)",*COMPETENCIAS,"Año de PDC determinado por equipo docente")),
  "AUX-DIV-3C":("Ficha preparatoria — acuerdo PDC",COMMON+("Año de PDC acordado",))
 }
+MODELS.update(psi.MODELS)
 CHOICES={"Opción comunicada para el ejemplo":("Pendiente","Consiente","No consiente"),
          "Año de PDC determinado por equipo docente":("Primer año","Segundo año"),
          "Año de PDC acordado":("Primer año","Segundo año"),
          **{k:LEVELS for k in COMPETENCIAS}}
 def metadata(code):
+    if code in psi.MODELS:
+        return psi.metadata(code)
     annex=code.removeprefix("AUX-")
     return {"anexo":annex,"url":source(annex),"curso_fuente":"2026-2027",
             "cotejo":"2026-12-10","estado":"Ficha auxiliar; original y firma pendientes"}
@@ -40,6 +44,8 @@ def validate(code,values,review=False):
         if any(not v for k,v in values.items() if k not in optional):
             raise ValueError("Complete los campos requeridos.")
 def context(db,aid,course,mid,day,code,competency_id=None):
+    if code in psi.MODELS:
+        raise ValueError("Utilice el contexto psicopedagógico específico.")
     row=db.execute("""SELECT e.etapa,c.inicio,c.fin FROM matriculas m JOIN grupos g ON g.id=m.grupo_id
        JOIN ensenanzas e ON e.id=g.ensenanza_id JOIN cursos_academicos c ON c.id=m.curso_id WHERE m.id=?""",(mid,)).fetchone()
     if not row or (row[1],row[2])!=(2026,2027):
