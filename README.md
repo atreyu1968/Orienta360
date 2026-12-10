@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.1 — demostración de biblioteca documental
+## Estado: 0.2 — catálogo ampliado y banco de pruebas de cifrado
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -9,7 +9,7 @@ Con Python 3 y Tk instalado:
 ```
 python orienta360.py
 ```
-El catálogo funciona sin conexión; los enlaces oficiales solo se abren al pulsarlos. No almacena datos de alumnado. El código de la demostración se publica separadamente.
+El catálogo funciona sin conexión; los enlaces oficiales solo se abren al pulsarlos. No almacena datos de alumnado. La interfaz incorpora 78 referencias: 34 entradas de índices oficiales, 8 documentos regulados y 36 propuestas internas. No son 78 originales descargados.
 
 ## Arquitectura objetivo
 - Interfaz nativa de escritorio (Python/Tk para la demostración; tecnología definitiva sujeta a evaluación de accesibilidad y mantenimiento).
@@ -42,3 +42,22 @@ El escritorio reduce exposición, pero no garantiza por sí solo el cumplimiento
 3. Almacenamiento cifrado, autenticación, permisos y auditoría.
 4. Generación de informes PDF/DOCX y seguimiento.
 5. Instalador, actualizaciones, pruebas y piloto autorizado.
+
+## Fase 0.2: descarga y pruebas
+
+Con Python 3.13 de 64 bits, desde la carpeta del proyecto:
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r requirements.txt
+.\.venv\Scripts\python.exe -m unittest -v
+.\.venv\Scripts\python.exe orienta360.py
+```
+La instalación de dependencias requiere Internet o un repositorio local autorizado; la interfaz y las pruebas funcionan sin conexión después. El motor SQLCipher no dispone de alternativa en claro. El banco de pruebas crea y elimina una base temporal con datos sintéticos, comprueba recuperación, integridad, rechazo de clave incorrecta y de SQLite ordinario. La autenticación, gestión de claves, almacenamiento de expedientes y permisos todavía no se han implementado.
+
+Descarga opcional de documentos públicos:
+```powershell
+.\.venv\Scripts\python.exe descargar_originales.py --destino "$env:LOCALAPPDATA\Orienta360\originales" --confirmar
+```
+El descargador detecta enlaces a formatos compatibles en los tres índices oficiales, limita el origen y tamaño, verifica firmas básicas y genera un manifiesto con URL, fecha y SHA-256. No ejecuta archivos ni modifica los originales; no equivale a validación de contenido, revisión de macros, antivirus o vigencia. Los enlaces no compatibles requieren descarga manual. Los originales descargados no se muestran todavía dentro de la interfaz ni se han incorporado al repositorio. No utilizar expedientes reales.
+
+Pruebas automatizadas previstas en GitHub Actions (Windows y Ubuntu); consultar resultados antes de considerar la versión validada. Instalador EXE pendiente.
