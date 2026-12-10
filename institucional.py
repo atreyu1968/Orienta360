@@ -48,6 +48,14 @@ def statistics(db,course,start,end):
         ("Actuaciones de asistencia y continuidad","SELECT count(*) FROM asistencia_eventos_demo e JOIN asistencia_casos_demo c ON c.id=e.caso_id WHERE c.curso_id=? AND e.fecha BETWEEN ? AND ?")):
         n=count(sql)
         metrics[label]=n if n>=5 or n==0 else "1–4 (recuento restringido)"
+    metrics["Actividades tutoriales previstas para el periodo"]=count("SELECT count(*) FROM tutoria_demo WHERE curso_id=? AND fecha BETWEEN ? AND ?")
+    metrics["Actividades tutoriales realizadas"]=count("""SELECT count(*) FROM tutoria_eventos_demo e JOIN tutoria_demo t ON t.id=e.actividad_id
+        WHERE t.curso_id=? AND e.fecha BETWEEN ? AND ? AND e.evento='realizada'""")
+    metrics["Participaciones registradas en actividades tutoriales"]=count("""SELECT COALESCE(sum(e.asistentes),0) FROM tutoria_eventos_demo e JOIN tutoria_demo t ON t.id=e.actividad_id
+        WHERE t.curso_id=? AND e.fecha BETWEEN ? AND ? AND e.evento='realizada'""")
+    metrics["Coordinaciones institucionales"]=count("SELECT count(*) FROM coordinacion_demo WHERE curso_id=? AND fecha BETWEEN ? AND ? AND alumno_id IS NULL")
+    n=count("SELECT count(*) FROM coordinacion_demo WHERE curso_id=? AND fecha BETWEEN ? AND ? AND alumno_id IS NOT NULL")
+    metrics["Coordinaciones individuales"]=n if n>=5 or n==0 else "1–4 (recuento restringido)"
     by_stage=grouped("""SELECT e.etapa,count(DISTINCT m.alumno_id) FROM matriculas m JOIN grupos g ON g.id=m.grupo_id
       JOIN ensenanzas e ON e.id=g.ensenanza_id WHERE m.curso_id=? AND (m.fecha_baja IS NULL OR m.fecha_baja>=?) AND m.fecha_alta<=? GROUP BY e.etapa ORDER BY e.etapa""")
     # Solo agregados generales; no texto libre ni categorías clínicas ni grupos reducidos.
