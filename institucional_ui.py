@@ -3,6 +3,7 @@ import tkinter as tk
 from tkinter import ttk,messagebox,filedialog
 from datetime import date
 from pathlib import Path
+from permisos import record
 from academic_admin_ui import dialog
 from institucional import MODELS,keys,create_document,listing,get,save,preview,render
 
@@ -52,6 +53,7 @@ def mount(tabs,db):
         pair=current()
         if not pair:
             return
+        record(db,"LECTURA_INSTITUCIONAL","institucional_demo",pair[1])
         d=get(db,*pair)
         win=tk.Toplevel(frame)
         win.title(MODELS[d["tipo"]][0]+" · DEMOSTRACIÓN")
@@ -105,6 +107,7 @@ def mount(tabs,db):
         win.title("Vista previa · Documento no oficial")
         win.geometry("750x560")
         t=tk.Text(win,wrap="word")
+        record(db,"LECTURA_INSTITUCIONAL","institucional_demo",pair[1])
         t.insert("1.0",preview(get(db,*pair)))
         t.configure(state="disabled")
         t.pack(fill="both",expand=True,padx=10,pady=10)
@@ -123,9 +126,11 @@ def mount(tabs,db):
                 return
             if Path(p).suffix.lower()!="."+fmt:
                 raise ValueError("Extensión incorrecta.")
+            record(db,"EXPORTACION_INTENTO","institucional_demo",pair[1],fmt)
             data=render(d,fmt)
             with Path(p).open("xb") as f:
                 f.write(data)
+            record(db,"EXPORTACION_COMPLETADA","institucional_demo",pair[1],fmt)
             messagebox.showinfo("Exportación","Documento ficticio exportado.",parent=frame)
         except Exception as exc:
             messagebox.showerror("Documento",str(exc),parent=frame)
