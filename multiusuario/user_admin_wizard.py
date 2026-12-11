@@ -4,6 +4,7 @@ La conexión administrativa se inyecta desde el asistente elevado.
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 from user_admin import list_users,create_user,disable_user,reset_password,list_students,list_access,set_access
+from group_permissions_wizard import open_group_permissions
 
 def open_users(parent,connect):
     win=tk.Toplevel(parent)
@@ -96,6 +97,12 @@ def open_users(parent,connect):
         with connect() as db:
             set_access(db,uid,int(selected[0]),mode)
         reload_access()
+    def group_permissions():
+        uid=selected_user()
+        login,role,state=users.item(str(uid),"values")
+        if role!="orientador" or state!="Activo":
+            raise ValueError("Seleccione un orientador activo")
+        open_group_permissions(win,connect,uid,login,reload_access)
     users.bind("<<TreeviewSelect>>",lambda event:guarded(reload_access))
     buttons=ttk.Frame(left)
     buttons.pack(fill="x",pady=8)
@@ -105,4 +112,5 @@ def open_users(parent,connect):
     buttons.pack(fill="x",pady=8)
     for label,mode in (("Lectura","lectura"),("Edición","edicion"),("Retirar acceso","ninguno")):
         ttk.Button(buttons,text=label,command=lambda m=mode:guarded(lambda:change(m))).pack(side="left",padx=2)
+    ttk.Button(right,text="Conceder permisos por grupo",command=lambda:guarded(group_permissions)).pack(fill="x",pady=4)
     guarded(refresh)
