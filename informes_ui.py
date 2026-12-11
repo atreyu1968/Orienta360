@@ -11,6 +11,7 @@ from catalogo import CATALOG
 import formularios_aux as aux
 import psicopedagogia_aux as psi
 from redaccion_ui import open_assistant
+from informe_guiado_ui import open_wizard
 from redaccion_local import eligible
 
 def mount(tabs,db,selected):
@@ -87,6 +88,7 @@ def mount(tabs,db,selected):
         if report["estado"]=="borrador":
             if any(eligible(report["codigo"],k) for k in widgets):
                 ttk.Button(buttons,text="Redacción local",command=lambda:open_assistant(win,widgets,insert,db,aid,report)).pack(side="left",padx=5)
+                ttk.Button(buttons,text="Informe guiado",command=lambda:open_wizard(win,lambda:({k:w.get("1.0","end-1c") for k,w in widgets.items()}|{k:v.get() for k,v in choices.items()}),widgets,insert,db,aid,report)).pack(side="left",padx=5)
             ttk.Button(buttons,text="Guardar borrador",command=save).pack(side="left")
             ttk.Button(buttons,text="Guardar y revisar",command=lambda:save(True)).pack(side="left",padx=5)
         ttk.Button(buttons,text="Cerrar",command=win.destroy).pack(side="right")
