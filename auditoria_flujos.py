@@ -169,6 +169,13 @@ def exercise_flows(root,tabs,db):
         press(assistant,"Insertar en apartado")
         root.update()
         if assistant.winfo_exists(): raise AssertionError("Asistente no cerrado.")
+        press(editor,"Procedencia e historial")
+        panel=window(root,"Procedencia e historial · Local")
+        trace=only((w for w in walk(panel) if isinstance(w,ttk.Treeview)),"Tabla de procedencia")
+        row=only((trace.item(i,"values") for i in trace.get_children() if trace.item(i,"values")[0]=="Acuerdos"),"Procedencia de acuerdos")
+        if tuple(map(str,row[2:4]))!=("1","2"):raise AssertionError("Referencias no visibles en panel.")
+        press(panel,"Cerrar")
+        root.update()
         press(editor,"Guardar y revisar")
         root.update()
         if editor.winfo_exists(): raise AssertionError("El editor no se cerró.")
@@ -177,6 +184,9 @@ def exercise_flows(root,tabs,db):
         if report["estado"]!="revisado" or len(report["contenido"]["campos"])!=4:
             raise AssertionError("Informe no revisado o incompleto.")
         meta=report["contenido"].get("redaccion_local",{}).get("Acuerdos",{})
+        if {p["tipo"] for p in meta.get("plantillas",[])}!={"biblioteca","recurso"} or not report["contenido"].get("historial_redaccion"):
+            raise AssertionError("Referencias o historial no persistidos.")
+        results.append("Procedencia e historial: fuente, dos plantillas y revisión guardadas")
         if len(meta.get("fuentes",[]))!=1 or "Acuerdo de prueba" not in report["contenido"]["campos"]["Acuerdos"]:
             raise AssertionError("No se guardó la redacción local con su evidencia.")
         if "Acuerdo ficticio de biblioteca confirmado." not in report["contenido"]["campos"]["Acuerdos"]:
