@@ -10,9 +10,17 @@ def main():
     if os.name!="nt" or len(sys.argv)!=2:
         return 2
     command=sys.argv[1]
-    if command not in ("self-test","initialize","smoke"):
+    if command not in ("self-test","initialize","smoke","admin"):
         return 2
     try:
+        if command=="admin":
+            if not ctypes.windll.shell32.IsUserAnAdmin():
+                if not getattr(sys,"frozen",False):
+                    return 2
+                result=ctypes.windll.shell32.ShellExecuteW(None,"runas",sys.executable,"admin",str(Path(sys.executable).parent),1)
+                return 0 if result>32 else 1
+            from admin_wizard import main as admin_main
+            return admin_main()
         if command=="self-test":
             original=os.urandom(32)
             encrypted=dpapi(original)
