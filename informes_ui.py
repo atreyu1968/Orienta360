@@ -89,7 +89,8 @@ def mount(tabs,db,selected):
             try:
                 values={k:w.get("1.0","end-1c") for k,w in widgets.items()}|{k:v.get() for k,v in choices.items()}
                 meta=individual_meta(db,aid,report,values,pending) if report["estado"]=="borrador" else report["contenido"].get("redaccion_local",{})
-                open_review(win,report["contenido"],values,meta,db,aid,report)
+                display=report["contenido"].get("redaccion_local",{})|pending|meta
+                open_review(win,report["contenido"],values,display,db,aid,report)
             except ValueError as exc:messagebox.showerror("Procedencia",str(exc),parent=win)
         panel=ttk.Frame(win,padding=(8,0))
         panel.pack(fill="x")
