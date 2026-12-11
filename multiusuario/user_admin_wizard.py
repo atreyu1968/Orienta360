@@ -3,7 +3,7 @@ La conexión administrativa se inyecta desde el asistente elevado.
 """
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
-from user_admin import list_users,create_user,disable_user,list_students,list_access,set_access
+from user_admin import list_users,create_user,disable_user,reset_password,list_students,list_access,set_access
 
 def open_users(parent,connect):
     win=tk.Toplevel(parent)
@@ -78,6 +78,14 @@ def open_users(parent,connect):
             if not changed:
                 messagebox.showwarning("Orienta360","No se ha modificado el usuario.",parent=win)
             refresh()
+    def reset():
+        uid=selected_user()
+        if not messagebox.askyesno("Restablecer contraseña","Generar una nueva contraseña y cerrar todas las sesiones del orientador seleccionado?",parent=win):
+            return
+        with connect() as db:
+            password=reset_password(db,uid)
+        messagebox.showinfo("Nueva credencial","Contraseña: "+password+"\nEntregar por un canal seguro. No se volverá a mostrar.",parent=win)
+        refresh()
     def change(mode):
         uid=selected_user()
         selected=students.selection()
@@ -91,7 +99,7 @@ def open_users(parent,connect):
     users.bind("<<TreeviewSelect>>",lambda event:guarded(reload_access))
     buttons=ttk.Frame(left)
     buttons.pack(fill="x",pady=8)
-    for label,action in (("Alta",new),("Baja",disable),("Actualizar",refresh)):
+    for label,action in (("Alta",new),("Baja",disable),("Restablecer clave",reset),("Actualizar",refresh)):
         ttk.Button(buttons,text=label,command=lambda a=action:guarded(a)).pack(side="left",padx=2)
     buttons=ttk.Frame(right)
     buttons.pack(fill="x",pady=8)
