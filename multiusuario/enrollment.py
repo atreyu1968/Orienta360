@@ -4,6 +4,7 @@ la solicitud ANTES de firmar. No distribuye claves privadas del servidor.
 En Windows utilizar directorios con ACL privadas; mode=0700 no basta.
 """
 import hashlib
+import os
 import hmac
 import uuid
 from datetime import datetime, timezone
@@ -18,7 +19,9 @@ def fingerprint(data):
 
 def create_request(destination):
     destination=Path(destination)
-    destination.mkdir(mode=0o700,parents=False,exist_ok=False)
+    # En Windows 3.13, mode=0700 crea una DACL propia. Heredar en su lugar
+    # la DACL del directorio privado verificado por terminal_wizard.
+    destination.mkdir(mode=0o777 if os.name=="nt" else 0o700,parents=False,exist_ok=False)
     identity=uuid.uuid4()
     key,csr=create_terminal_request(identity)
     write_new(destination/"terminal.key",private_pem(key))
