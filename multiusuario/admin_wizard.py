@@ -16,6 +16,7 @@ from enrollment_exchange import approve_file,load_public
 from terminal_admin import list_terminals,revoke_terminal
 from user_admin_wizard import open_users
 from academic_admin_wizard import open_academic
+from backup_wizard import open_backups
 
 def main():
     if os.name!="nt" or not ctypes.windll.shell32.IsUserAnAdmin():
@@ -110,6 +111,7 @@ def main():
         ttk.Button(bar,text=label,command=lambda a=action:guarded(a)).pack(side="left",padx=(0,8))
     ttk.Button(bar,text="Profesionales y permisos",command=lambda:guarded(lambda:open_users(window,connect))).pack(side="right")
     ttk.Button(bar,text="Cursos y alumnado",command=lambda:guarded(lambda:open_academic(window,connect))).pack(side="right",padx=4)
+    ttk.Button(frame,text="Copias de seguridad",command=lambda:guarded(lambda:open_backups(window,root))).pack(fill="x",pady=4)
     guarded(refresh)
     window.mainloop()
     return 0
