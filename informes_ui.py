@@ -13,6 +13,8 @@ import psicopedagogia_aux as psi
 from redaccion_ui import open_assistant
 from informe_guiado_ui import open_wizard
 from redaccion_local import eligible
+from trazabilidad import individual_meta
+from trazabilidad_ui import open_review
 
 def mount(tabs,db,selected):
     frame=ttk.Frame(tabs,padding=10)
@@ -83,6 +85,15 @@ def mount(tabs,db,selected):
             widgets[key].delete("1.0","end")
             widgets[key].insert("1.0",text)
             pending[key]=spec
+        def provenance_panel():
+            try:
+                values={k:w.get("1.0","end-1c") for k,w in widgets.items()}|{k:v.get() for k,v in choices.items()}
+                meta=individual_meta(db,aid,report,values,pending) if report["estado"]=="borrador" else report["contenido"].get("redaccion_local",{})
+                open_review(win,report["contenido"],values,meta,db,aid,report)
+            except ValueError as exc:messagebox.showerror("Procedencia",str(exc),parent=win)
+        panel=ttk.Frame(win,padding=(8,0))
+        panel.pack(fill="x")
+        ttk.Button(panel,text="Procedencia e historial",command=provenance_panel).pack(side="left")
         buttons=ttk.Frame(win,padding=8)
         buttons.pack(fill="x")
         if report["estado"]=="borrador":
