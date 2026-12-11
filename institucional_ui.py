@@ -3,6 +3,7 @@ import tkinter as tk
 from tkinter import ttk,messagebox,filedialog
 from datetime import date
 from pathlib import Path
+from exportacion_segura import export_root,default_name,destination,write_export
 from permisos import record
 from academic_admin_ui import dialog
 from institucional import MODELS,keys,create_document,listing,get,save,preview,render
@@ -140,17 +141,15 @@ def mount(tabs,db):
             d=get(db,*pair)
             if d["estado"]!="revisado":
                 raise ValueError("Revise el documento antes de exportar.")
-            if not messagebox.askyesno("Exportación local","Se guardará un documento ficticio sin cifrar. ¿Continuar?",parent=frame):
+            if not messagebox.askyesno("Exportación local","Se guardará un documento ficticio sin cifrar en la carpeta local DEMO. No sincronice esta carpeta. ¿Continuar?",parent=frame):
                 return
-            p=filedialog.asksaveasfilename(parent=frame,defaultextension="."+fmt,initialfile=f"DEMO-{d['tipo']}-{d['id']}."+fmt,filetypes=[(fmt.upper(),"*."+fmt)])
+            p=filedialog.asksaveasfilename(parent=frame,initialdir=str(export_root()),defaultextension="."+fmt,initialfile=default_name(fmt),filetypes=[(fmt.upper(),"*."+fmt)])
             if not p:
                 return
-            if Path(p).suffix.lower()!="."+fmt:
-                raise ValueError("Extensión incorrecta.")
+            destination(p,fmt)
             record(db,"EXPORTACION_INTENTO","institucional_demo",pair[1],fmt)
             data=render(d,fmt)
-            with Path(p).open("xb") as f:
-                f.write(data)
+            write_export(p,fmt,data)
             record(db,"EXPORTACION_COMPLETADA","institucional_demo",pair[1],fmt)
             messagebox.showinfo("Exportación","Documento ficticio exportado.",parent=frame)
         except Exception as exc:
