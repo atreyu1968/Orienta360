@@ -60,3 +60,14 @@ jobs:
           path: auditoria-original-3b/
           if-no-files-found: warn
           retention-days: 7
+      - name: Comprobación documental pública 3A y 3C
+        continue-on-error: true
+        run: python auditoria_original_acuerdos.py --confirmar-descarga-publica --salida auditoria-original-acuerdos
+      - name: Conservar ejemplos de acuerdos
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Orienta360-3A-3C-auditoria-publica
+          path: auditoria-original-acuerdos/
+          if-no-files-found: warn
+          retention-days: 7
