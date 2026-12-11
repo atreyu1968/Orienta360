@@ -3,6 +3,7 @@ import json
 from datetime import date
 from expediente import iso,clean
 from configuracion import centre
+from trazabilidad import institutional_meta,history
 TABLES=("institucional_demo",)
 MODELS={
  "plan":("Plan anual de trabajo",("Contexto y necesidades","Objetivos","Acción tutorial","Orientación académica y profesional","Atención a la diversidad","Coordinación y recursos","Temporalización e indicadores")),
@@ -86,7 +87,7 @@ def get(db,course,docid):
     if not row:
         raise ValueError("Documento inexistente en este curso.")
     return dict(id=docid,tipo=row[0],desde=row[1],hasta=row[2],estado=row[3],revision=row[4],contenido=json.loads(row[5]))
-def save(db,course,docid,revision,values,review=False,refresh_stats=False):
+def save(db,course,docid,revision,values,review=False,refresh_stats=False,narrative=None):
     with db:
         db.execute("BEGIN IMMEDIATE")
         d=get(db,course,docid)
@@ -98,6 +99,10 @@ def save(db,course,docid,revision,values,review=False,refresh_stats=False):
         if review and not all(vals.values()):
             raise ValueError("Complete todos los apartados antes de revisar.")
         p=d["contenido"]
+        provenance=institutional_meta(p,vals,narrative)
+        p["historial_redaccion"]=history(p,vals,provenance,revision,review)
+        if provenance:p["redaccion_local"]=provenance
+        else:p.pop("redaccion_local",None)
         p["campos"]=vals
         if refresh_stats and d["tipo"]!="plan":
             p["estadisticas"]=statistics(db,course,d["desde"],d["hasta"])
