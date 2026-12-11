@@ -4,7 +4,7 @@ from tkinter import ttk,messagebox
 import webbrowser
 from originales import ORIGINALS,source,versions,download_one,root_path
 
-def mount_originals(tabs):
+def mount_originals(tabs,allow_network=True):
     frame=ttk.Frame(tabs,padding=12)
     tabs.add(frame,text="Originales oficiales")
     ttk.Label(frame,text="Curso 2026-2027 · Originales públicos sin datos personales. Descarga voluntaria.",wraplength=700).pack(anchor="w",pady=6)
@@ -36,6 +36,7 @@ def mount_originals(tabs):
         else:
             label.set("Seleccione un anexo.")
     def download():
+        if not allow_network:return
         code=selected()
         if not code or not messagebox.askyesno("Descargar original","Se conectará al portal público de Canarias, sin transmitir información del alumnado. ¿Continuar?",parent=frame):
             return
@@ -49,6 +50,7 @@ def mount_originals(tabs):
         finally:
             frame.configure(cursor="")
     def open_local():
+        if not allow_network:return
         code=selected()
         if not code:
             return
@@ -60,12 +62,15 @@ def mount_originals(tabs):
         if messagebox.askyesno("Abrir PDF","Abrir el original público verificado en el visor del sistema. ¿Continuar?",parent=frame):
             webbrowser.open(copies[0][1].resolve().as_uri())
     def open_public():
+        if not allow_network:return
         code=selected()
         if code and messagebox.askyesno("Fuente oficial","¿Abrir el enlace público en el navegador?",parent=frame):
             webbrowser.open(source(code))
     bar=ttk.Frame(frame)
     bar.pack(fill="x")
     for title,cmd in [("Descargar / actualizar",download),("Abrir copia local",open_local),("Fuente oficial",open_public),("Comprobar integridad",refresh)]:
-        ttk.Button(bar,text=title,command=cmd).pack(side="left",padx=4)
+        ttk.Button(bar,text=title,command=cmd,state="normal" if allow_network or cmd==refresh else "disabled").pack(side="left",padx=4)
+    if not allow_network:
+        ttk.Label(frame,text="Para descargar o abrir documentos públicos, cierre la sesión y utilice Recursos públicos del lanzador.",wraplength=730).pack(anchor="w",pady=6)
     table.bind("<<TreeviewSelect>>",detail)
     refresh()
