@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.36 — confinamiento de exportaciones y consultas públicas (DEMO)
+## Estado: 0.36.1 — refuerzo de cierre de sesiones (DEMO)
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -502,3 +502,11 @@ La [compilación 0.35](https://github.com/atreyu1968/Orienta360/actions/runs/487
 **Pruebas previstas:** 10 pruebas unitarias nuevas de exportación, una prueba gráfica de destino rechazado y una de botones externos deshabilitados en sesión cifrada; 299 pruebas y 23 flujos de escritorio previstos, pendientes de ejecución verificada. Se mantiene esquema 15 y no se modifica el motor IA experimental para admitir expedientes.
 
 **Pendiente:** ensayo de instalación y actualización sobre Windows 10/11, validación de bloqueo y cierre con diálogos modales, inspección de memoria y archivos temporales, ACL y cifrado de disco, copias y restauración en equipos reales, registros, revisión de dependencias y aislamiento del servicio Ollama. Revisar con responsable TIC y delegado de protección de datos, valorar necesidad de evaluación de impacto y documentar autorización institucional antes de introducir datos reales. La auditoría no constituye certificación de cumplimiento del RGPD. Uso exclusivo de datos ficticios.
+
+
+## Revisión 0.36.1 — Cierre seguro de sesiones
+La [compilación 0.36](https://github.com/atreyu1968/Orienta360/actions/runs/48743262162) superó 299 pruebas (59,438 s), 25 pantallas y 23 flujos, incluida la denegación de destinos de exportación externos y el bloqueo de consultas públicas en sesiones cifradas. [Instalador 0.36](https://github.com/atreyu1968/Orienta360/actions/runs/48743262162/artifacts/16500845387), 27.730.545 bytes; conservación hasta el 25/12/2026 08:19 UTC. Sin firma ni ensayo específico de instalación.
+
+Nueva revisión: sesion_segura.py usa un reloj monotónico y un máximo de cinco minutos. No reinicia el plazo por el mero movimiento del ratón, solo por eventos de teclado, botón o rueda. Una sesión vencida no se reactiva. Comprueba el plazo cada 250 ms cuando el bucle Tk puede ejecutarse. En el escritorio cifrado, tanto el cierre voluntario como el automático revocan el autorizador SQL antes de destruir las ventanas; el contexto restricted restaura el autorizador al salir para permitir registrar el cierre y cerrar la conexión. La gestión de cuentas comprueba el plazo antes y después de operaciones y antes del alta tras los diálogos de contraseña. El cierre descarta los cambios que todavía no se han guardado. No se modifica el esquema.
+
+Siete nuevas pruebas de temporización y una de revocación SQL (incluida una consulta previamente ejecutada). Se añade auditoria_sesion.py, prueba con SQLCipher y un diálogo modal Tk, que exige revocación antes de cerrar y denegación de la consulta posterior, además de invalidación de la sesión. Resultado previsto: 307 pruebas y 24 flujos, pendiente verificación. No es una prueba de todos los diálogos nativos de Windows ni una garantía de expiración durante operaciones bloqueantes. No impide capturas, acceso de otros procesos, inspección de memoria o un usuario que controle el sistema. Las operaciones de acceso inicial, cambio de contraseña y copias requieren revisión adicional de sus diálogos. Mantener bloqueo de pantalla institucional y permisos de Windows. Sin tratamiento de expedientes reales.
