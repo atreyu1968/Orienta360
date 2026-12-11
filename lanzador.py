@@ -10,6 +10,7 @@ from secure_demo import exclusive,create,open_checked
 from autenticacion import (has_users,bootstrap,authenticate,require,logout,users,
                            add_user,set_active,change_password,login_name,secret_check,ROLES)
 from mantenimiento import maintenance
+from sesion_segura import SessionGuard
 
 class Cancelled(Exception): pass
 def ask(root,title,label,secret=False,initial=""):
@@ -49,15 +50,23 @@ def manage(root,db,session):
         for uid,name,role,active in users(db,session):
             table.insert("","end",iid=str(uid),values=(name,role,"Activa" if active else "Desactivada"))
     def guarded(action):
-        try: action();refresh()
+        try:
+            guard.ensure()
+            action()
+            guard.ensure()
+            refresh()
         except Cancelled: pass
-        except Exception: messagebox.showerror("Operación rechazada","Compruebe la autorización, los datos y las credenciales.",parent=win)
+        except Exception:
+            if guard.timer.closed:return
+            messagebox.showerror("Operación rechazada","Compruebe la autorización, los datos y las credenciales.",parent=win)
     def add():
         def run():
             name=ask(win,"Nueva cuenta","Usuario de prueba")
             role=ask(win,"Perfil","Escriba administrador u orientador.",initial="orientador").strip()
             if role not in ROLES: raise ValueError()
-            add_user(db,session,name,repeated(win,"Frase individual de 16 a 256 caracteres"),role)
+            password=repeated(win,"Frase individual de 16 a 256 caracteres")
+            guard.ensure()
+            add_user(db,session,name,password,role)
         guarded(run)
     def status(active):
         sel=table.selection()
@@ -65,18 +74,11 @@ def manage(root,db,session):
             guarded(lambda:set_active(db,session,int(sel[0]),active))
     bar=ttk.Frame(win,padding=10)
     bar.pack(fill="x")
-    for label,cmd in (("Alta",add),("Activar",lambda:status(True)),("Desactivar",lambda:status(False)),("Cerrar",win.destroy)):
+    for label,cmd in (("Alta",add),("Activar",lambda:status(True)),("Desactivar",lambda:status(False)),("Cerrar",lambda:guard.close())):
         ttk.Button(bar,text=label,command=cmd).pack(side="left",padx=3)
     refresh()
-    # Cierre de la sesión de mantenimiento tras cinco minutos de inactividad.
-    import time
-    last=[time.monotonic()]
-    for pattern in ("<KeyPress>","<ButtonPress>","<Motion>","<MouseWheel>"):
-        root.bind_all(pattern,lambda e:last.__setitem__(0,time.monotonic()),add="+")
-    def check():
-        if time.monotonic()-last[0]>=300: win.destroy()
-        else: win.after(1000,check)
-    win.after(1000,check)
+    guard=SessionGuard(win,300)
+    win.protocol("WM_DELETE_WINDOW",guard.close)
     root.wait_window(win)
 def run_action(root,action,path):
     path=Path(path).expanduser().resolve()
