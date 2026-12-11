@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/windows-installer.yml"
       - "build-windows.ps1"
+      - "test-installer.ps1"
       - "installer/**"
       - "requirements*.txt"
       - "*.py"
@@ -27,6 +28,9 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           & ./build-windows.ps1 2>&1 | Tee-Object -FilePath build-windows.log
+      - name: Probar instalacion silenciosa y reinstalacion
+        shell: pwsh
+        run: ./test-installer.ps1 -Setup (Resolve-Path "release/Orienta360-0.37.2-DEMO-x64-Setup.exe").Path
       - name: Guardar diagnóstico
         if: always()
         uses: actions/upload-artifact@v4
@@ -36,6 +40,7 @@ jobs:
             build-windows.log
             build-smoke.json
             auditoria-ui.json
+            auditoria-instalador.json
           if-no-files-found: warn
           retention-days: 7
       - name: Guardar instalador de demostración
