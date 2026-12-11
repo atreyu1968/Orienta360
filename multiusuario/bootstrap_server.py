@@ -50,6 +50,11 @@ def prepare(owner_dsn, destination, hostname, addresses=()):
                 db.execute("INSERT INTO orienta.terminales VALUES (%s,%s,true)",(terminal,"SERVIDOR-DEMO"))
                 db.execute(sql.SQL("GRANT USAGE ON SCHEMA orienta TO {}").format(sql.Identifier(role)))
                 db.execute(sql.SQL("GRANT SELECT ON ALL TABLES IN SCHEMA orienta TO {}").format(sql.Identifier(role)))
+                # PostgreSQL exige UPDATE sobre al menos una columna para SELECT FOR SHARE.
+                # Concederlo solo sobre identificadores, sin permitir cambiar roles,
+                # contraseñas ni indicadores de autorización por esta vía.
+                for table,column in (("usuarios","id"),("terminales","id"),("acceso_expediente","usuario_id")):
+                    db.execute(sql.SQL("GRANT UPDATE ({}) ON orienta.{} TO {}").format(sql.Identifier(column),sql.Identifier(table),sql.Identifier(role)))
                 db.execute(sql.SQL("GRANT INSERT, UPDATE ON orienta.sesiones TO {}").format(sql.Identifier(role)))
                 db.execute(sql.SQL("GRANT UPDATE ON orienta.informes TO {}").format(sql.Identifier(role)))
                 db.execute(sql.SQL("GRANT INSERT ON orienta.auditoria TO {}").format(sql.Identifier(role)))
