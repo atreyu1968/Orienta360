@@ -76,6 +76,12 @@ def run(out):
                 entry.update(ok=True,pages=len(pages),visual_review="pendiente")
             except Exception as exc:entry["error"]=type(exc).__name__+": "+str(exc)
         report["ok"]=len(report["documents"])==2 and all(r["ok"] for r in report["documents"].values())
+        if report["documents"].get("EOEP-VIII",{}).get("ok"):
+            try:
+                from auditoria_consentimiento import examples
+                report["consentimiento_demo"]=examples(out/"EOEP-VIII-original.pdf",out)
+            except Exception as exc:
+                report["consentimiento_demo"]={"ok":False,"error":type(exc).__name__+": "+str(exc)}
     except Exception as exc:report["error"]=type(exc).__name__+": "+str(exc)
     (out/"auditoria-eoep.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(report,ensure_ascii=True,indent=2))
