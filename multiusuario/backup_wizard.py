@@ -36,7 +36,7 @@ def open_backups(parent,root):
             table.delete(*children)
         for name,date,size,state in list_backups(root):
             display=date
-            if len(date)==23:
+            if len(date)==22:
                 display=f"{date[:4]}-{date[4:6]}-{date[6:8]} {date[9:11]}:{date[11:13]}:{date[13:15]}"
             table.insert("","end",iid=name,values=(display,f"{size/1048576:.2f} MiB",state))
         if previous and table.exists(previous[0]):
