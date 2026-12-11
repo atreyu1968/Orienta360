@@ -38,6 +38,8 @@ Source: "prepare-runtime.ps1"; DestDir: "{app}\windows"
 Source: "register-server.ps1"; DestDir: "{app}\windows"
 Source: "install-server-demo.ps1"; DestDir: "{app}\windows"
 Source: "..\installer-input\postgresql.zip"; DestDir: "{app}\packages"
+[Icons]
+Name: "{commonprograms}\Orienta360 Server DEMO\Administración de terminales"; Filename: "{app}\dist\Orienta360Setup\Orienta360Setup.exe"; Parameters: "admin"; WorkingDir: "{app}\dist\Orienta360Setup"
 [Code]
 var ProvisionSucceeded: Boolean;
 
