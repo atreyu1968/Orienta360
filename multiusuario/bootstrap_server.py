@@ -1,0 +1,65 @@
+"""Preparación inicial del servidor DEMO sobre PostgreSQL ya instalado.
+Ejecutar localmente con una cuenta de aprovisionamiento autorizada.
+No utilizar datos reales. No modifica instalaciones existentes.
+"""
+import json
+import secrets
+import uuid
+from pathlib import Path
+import tempfile
+import psycopg
+from psycopg import sql
+from auth import password_digest
+from pki import create_ca, issue_server, create_terminal_request, issue_terminal, private_pem, cert_pem, write_new
+
+def prepare(owner_dsn, destination, hostname, addresses=()):
+    destination=Path(destination)
+    if destination.exists():
+        raise FileExistsError("Configuración existente; no sobrescribir")
+    destination.parent.mkdir(parents=True,exist_ok=True)
+    role="orienta_demo_"+secrets.token_hex(8)
+    db_password=secrets.token_urlsafe(36)
+    passwords={r:secrets.token_urlsafe(36) for r in ("administrador","orientador")}
+    terminal=uuid.uuid4()
+    with tempfile.TemporaryDirectory(dir=destination.parent,prefix=".orienta-server-") as tmp:
+        stage=Path(tmp)/"ready"
+        stage.mkdir(mode=0o700)
+        ca_key,ca=create_ca()
+        server_key,server=issue_server(ca_key,ca,hostname,addresses)
+        client_key,csr=create_terminal_request(terminal)
+        client=issue_terminal(ca_key,ca,terminal,csr)
+        for filename,data in (
+            ("ca.key",private_pem(ca_key)),("ca.pem",cert_pem(ca)),
+            ("server.key",private_pem(server_key)),("server.pem",cert_pem(server)),
+            ("local-terminal.key",private_pem(client_key)),("local-terminal.pem",cert_pem(client))):
+            write_new(stage/filename,data)
+        write_new(stage/"initial.json",json.dumps({"db_role":role,"db_password":db_password,
+            "users":passwords,"terminal":str(terminal),"hostname":hostname}).encode())
+        with psycopg.connect(owner_dsn,autocommit=True) as db:
+            if db.execute("SELECT to_regnamespace('orienta')").fetchone()[0] is not None:
+                raise FileExistsError("Esquema orienta existente")
+            # schema.sql contiene BEGIN y COMMIT; quitar delimitadores externos
+            # para incluir toda la inicialización en una sola transacción.
+            schema=Path(__file__).with_name("schema.sql").read_text(encoding="utf-8")
+            schema=schema.replace("BEGIN;","",1).rsplit("COMMIT;",1)[0]
+            with db.transaction():
+                db.execute(schema)
+                db.execute(sql.SQL("CREATE ROLE {} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD {}").format(sql.Identifier(role),sql.Literal(db_password)))
+                for r,password in passwords.items():
+                    db.execute("INSERT INTO orienta.usuarios(login,rol,digest) VALUES (%s,%s,%s)",(r,r,password_digest(password)))
+                db.execute("INSERT INTO orienta.terminales VALUES (%s,%s,true)",(terminal,"SERVIDOR-DEMO"))
+                db.execute(sql.SQL("GRANT USAGE ON SCHEMA orienta TO {}").format(sql.Identifier(role)))
+                db.execute(sql.SQL("GRANT SELECT ON ALL TABLES IN SCHEMA orienta TO {}").format(sql.Identifier(role)))
+                db.execute(sql.SQL("GRANT INSERT, UPDATE ON orienta.sesiones TO {}").format(sql.Identifier(role)))
+                db.execute(sql.SQL("GRANT UPDATE ON orienta.informes TO {}").format(sql.Identifier(role)))
+                db.execute(sql.SQL("GRANT INSERT ON orienta.auditoria TO {}").format(sql.Identifier(role)))
+                db.execute(sql.SQL("GRANT USAGE ON SEQUENCE orienta.auditoria_id_seq TO {}").format(sql.Identifier(role)))
+            # Si falla la publicación después del commit, conservar la configuración
+            # en una ruta de recuperación; jamás reinicializar el esquema.
+            try:
+                stage.rename(destination)
+            except OSError:
+                recovery=destination.parent/("recuperacion-"+role)
+                stage.rename(recovery)
+                raise
+    return destination
