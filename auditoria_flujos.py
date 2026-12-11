@@ -200,13 +200,20 @@ def exercise_flows(root,tabs,db):
         results.append("Biblioteca: selección, cumplimentación, previsualización y guardado")
         results.append("Redacción local: selección, vista previa, inserción y trazabilidad")
         results.append("Creación, edición y revisión de informe")
+        from exportacion_segura import export_root,default_name
         with TemporaryDirectory(prefix="orienta-export-") as tmp:
             for fmt,label,magic in (("pdf","PDF",b"%PDF"),("docx","Word",b"PK"),("odt","ODT / Writer",b"PK")):
-                path=Path(tmp)/("DEMO-auditoria."+fmt)
+                path=export_root()/default_name(fmt)
                 select_row(reports,rid)
                 with patch.object(filedialog,"asksaveasfilename",return_value=str(path)):
                     press(reports,label)
                 if not path.is_file() or not path.read_bytes().startswith(magic):
                     raise AssertionError("No se generó "+fmt)
                 results.append("Exportación "+fmt.upper())
+            forbidden=Path(tmp)/default_name("pdf")
+            with patch.object(filedialog,"asksaveasfilename",return_value=str(forbidden)),patch.object(messagebox,"showerror") as denied:
+                press(reports,"PDF")
+                denied.assert_called_once()
+            if forbidden.exists():raise AssertionError("Exportación fuera de carpeta autorizada.")
+            results.append("Exportación: rechazo de destino externo")
     return results
