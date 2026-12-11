@@ -16,8 +16,9 @@ foreach ($dir in @($root,(Join-Path $root 'Configuration'),$source)) {
     if ((Get-Item -LiteralPath $dir).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Ruta redirigida' }
     # Configuration e instance no deben permitir lectura a cuentas ordinarias.
     if ($dir -ne $root) {
+        # Rechazar cualquier ACL no prevista; no corregir permisos de datos existentes.
         foreach ($rule in (Get-Acl -LiteralPath $dir).GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])) {
-            if ($rule.IdentityReference.Value -notin $allowed) { throw 'ACL inesperada' }
+            if ($rule.IdentityReference.Value -notin $allowed -or $rule.AccessControlType -ne 'Allow') { throw 'ACL inesperada en configuración privada' }
         }
     }
 }
