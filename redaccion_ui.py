@@ -2,6 +2,7 @@
 import tkinter as tk
 from tkinter import ttk,messagebox
 from redaccion_local import STYLES,eligible,permitted,evidence,draft,compose
+from biblioteca_redaccion_ui import open_library
 
 def open_assistant(parent,widgets,apply,db=None,aid=None,report=None):
     """apply(field, text, provenance) solo modifica el borrador abierto."""
@@ -26,7 +27,10 @@ def open_assistant(parent,widgets,apply,db=None,aid=None,report=None):
     ttk.Combobox(frame,textvariable=field,values=allowed,state="readonly").pack(fill="x",pady=4)
     style=tk.StringVar(value=STYLES[0])
     ttk.Combobox(frame,textvariable=style,values=STYLES,state="readonly").pack(fill="x",pady=4)
-    ttk.Label(frame,text="Notas aportadas por el profesional (datos ficticios)").pack(anchor="w")
+    note_bar=ttk.Frame(frame)
+    note_bar.pack(fill="x")
+    ttk.Label(note_bar,text="Notas aportadas por el profesional (datos ficticios)").pack(side="left")
+    ttk.Button(note_bar,text="Biblioteca de expresiones",command=lambda:open_library(win,field.get(),append_fragment)).pack(side="right")
     notes=tk.Text(frame,height=4,wrap="word")
     notes.pack(fill="x",pady=3)
     ttk.Label(frame,text="Evidencias disponibles · seleccione únicamente las pertinentes (máximo 8)").pack(anchor="w")
@@ -46,6 +50,13 @@ def open_assistant(parent,widgets,apply,db=None,aid=None,report=None):
         accept.configure(state="disabled")
         show(preview,"")
     def current_notes(): return notes.get("1.0","end-1c")
+    def append_fragment(text):
+        previous=current_notes()
+        separator="\n\n" if previous.strip() else ""
+        if len(previous+separator+text)> (4000 if report is not None else 5000):
+            raise ValueError("El apartado excede el límite. Reduzca las notas antes de añadir otro fragmento.")
+        notes.insert("end-1c",separator+text)
+        invalidate()
     def selection(*_):
         show(source,"\n\n".join(state["items"][i].text for i in lb.curselection()))
         invalidate()
