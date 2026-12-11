@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [test_operations, test_network, test_bootstrap, test_enrollment, test_enrollment_exchange, test_user_admin, test_academic_admin, test_enrollment_academic, test_academic_csv, test_group_permissions]
+        test: [test_operations, test_network, test_bootstrap, test_enrollment, test_enrollment_exchange, test_user_admin, test_academic_admin, test_enrollment_academic, test_academic_csv, test_group_permissions, test_migration]
     services:
       postgres:
         image: postgres:17
