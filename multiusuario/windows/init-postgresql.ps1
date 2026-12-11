@@ -36,15 +36,50 @@ $protected=[Security.Cryptography.ProtectedData]::Protect($bytes,$null,[Security
 [Array]::Clear($bytes,0,$bytes.Length)
 $stream=[IO.File]::Open($secretPath,[IO.FileMode]::CreateNew)
 try { $stream.Write($protected,0,$protected.Length); $stream.Flush($true) } finally { $stream.Dispose() }
+# initdb relanza el proceso con token restringido. Autorizar solo el SID
+# individual del instalador durante la preparación, nunca Users/Everyone.
+$installerSid=$identity.User
+$originalAcl=@{}
+function Grant-Init([string]$Path,[string]$Rights,[bool]$Inherit) {
+    $old=Get-Acl -LiteralPath $Path
+    $originalAcl[$Path]=$old
+    $acl=Get-Acl -LiteralPath $Path
+    $flags=if ($Inherit) {'ContainerInherit,ObjectInherit'} else {'None'}
+    $rule=[Security.AccessControl.FileSystemAccessRule]::new($installerSid,$Rights,$flags,'None','Allow')
+    $acl.AddAccessRule($rule)
+    Set-Acl -LiteralPath $Path -AclObject $acl
+}
 # initdb exige fichero de contraseña; temporal dentro de directorio privado.
 $pwfile=Join-Path $config ('init-'+[guid]::NewGuid().ToString('N')+'.tmp')
 try {
     [IO.File]::WriteAllText($pwfile,$password,[Text.UTF8Encoding]::new($false))
-    & (Join-Path $bin 'initdb.exe') -D $data -U orienta_owner --encoding=UTF8 --auth=scram-sha-256 --pwfile=$pwfile --no-instructions
-    if ($LASTEXITCODE -ne 0) { throw 'initdb falló; conservar estado para diagnóstico' }
+    Grant-Init $root 'ReadAndExecute' $false
+    Grant-Init (Join-Path $root 'PostgreSQL') 'ReadAndExecute' $true
+    Grant-Init $data 'FullControl' $true
+    Grant-Init $config 'ReadAndExecute' $false
+    $oldPwAcl=Get-Acl -LiteralPath $pwfile
+    $pwAcl=Get-Acl -LiteralPath $pwfile
+    $pwAcl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($installerSid,'Read','Allow'))
+    Set-Acl -LiteralPath $pwfile -AclObject $pwAcl
+    # Capturar solo categorias conocidas, sin publicar rutas ni contenido bruto.
+    $initOutput=Join-Path $config 'initdb-output.private'
+    $proc=Start-Process -FilePath (Join-Path $bin 'initdb.exe') -ArgumentList "-D `"$data`" -U orienta_owner --encoding=UTF8 --auth=scram-sha-256 --pwfile=`"$pwfile`" --no-instructions" -RedirectStandardOutput (Join-Path $config 'initdb-stdout.private') -RedirectStandardError $initOutput -Wait -PassThru
+    if ($proc.ExitCode -ne 0) {
+        $raw=Get-Content -LiteralPath $initOutput -Raw -ErrorAction SilentlyContinue
+        $category='other'
+        if ($raw -match 'permission denied|access is denied|access denied|error code 5') { $category='access' }
+        elseif ($raw -match 'restricted token|restricted process') { $category='restricted-token' }
+        elseif ($raw -match 'unrecognized option|invalid option') { $category='option' }
+        elseif ($raw -match 'locale|encoding') { $category='locale' }
+        [IO.File]::AppendAllText((Join-Path (Split-Path -Parent $PSScriptRoot) 'install-status.txt'),"FAILED=initdb;EXIT=$($proc.ExitCode);CATEGORY=$category`r`n")
+        throw 'initdb failed; conservar estado para diagnóstico'
+    }
 } finally {
     $password=$null
     if (Test-Path -LiteralPath $pwfile) { Remove-Item -LiteralPath $pwfile -Force }
+    foreach ($p in @($config,$data,(Join-Path $root 'PostgreSQL'),$root)) {
+        if ($originalAcl.ContainsKey($p)) { Set-Acl -LiteralPath $p -AclObject $originalAcl[$p] }
+    }
 }
 Add-Content -LiteralPath (Join-Path $data 'postgresql.conf') -Encoding ascii -Value @(
     "listen_addresses = '127.0.0.1'",
