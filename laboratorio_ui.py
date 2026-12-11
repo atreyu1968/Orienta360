@@ -142,7 +142,9 @@ def open_reviewed(parent,field,insert):
             args=current()
             if state["result"]!=(args,fill_approved(resource_root(),field,*args)):raise ValueError("Genere de nuevo la vista previa.")
             if messagebox.askyesno("Insertar","¿Añadir este fragmento a las notas locales? Revise su sentido y procedencia.",parent=win):
-                insert(state["result"][1])
+                filename,index,note=args
+                text=state["result"][1]
+                insert(text,{"tipo":"recurso","paquete":filename,"indice":index,"nota":note,"texto":text})
                 close()
         except ValueError as exc:messagebox.showerror("Recurso",str(exc),parent=win)
     bar=ttk.Frame(frame)
