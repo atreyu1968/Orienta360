@@ -102,7 +102,26 @@ def exercise_flows(root,tabs,db):
         editor=window(root,"Informe interno de demostración")
         fields=[w for w in walk(editor) if isinstance(w,tk.Text)]
         if len(fields)!=4: raise AssertionError("Campos de entrevista inesperados.")
-        for i,w in enumerate(fields,1): put(w,f"Contenido ficticio de auditoría {i}")
+        put(fields[1],"Información ficticia que debe conservarse")
+        put(fields[2],"Contenido ficticio de auditoría 3")
+        press(editor,"Informe guiado")
+        wizard=window(root,"Informe guiado · Sin conexión")
+        table=only((w for w in walk(wizard) if isinstance(w,ttk.Treeview)),"Apartados del asistente")
+        for idx,label,note in ((0,"Motivo y objetivo","Motivo ficticio de informe guiado"),(3,"Seguimiento","Seguimiento ficticio de informe guiado")):
+            table.selection_set(str(idx))
+            table.event_generate("<<TreeviewSelect>>")
+            root.update()
+            entry=only((w for w in walk(wizard) if isinstance(w,tk.Text) and w.cget("state")=="normal"),"Notas del apartado")
+            put(entry,note)
+            press(wizard,"Preparar apartado")
+            if table.item(str(idx),"values")[1]!="Preparado":raise AssertionError("Apartado no preparado: "+label)
+        press(wizard,"Insertar apartados preparados")
+        root.update()
+        if wizard.winfo_exists():raise AssertionError("Informe guiado no cerrado.")
+        if fields[1].get("1.0","end-1c")!="Información ficticia que debe conservarse":
+            raise AssertionError("Se alteró el contenido anterior.")
+        if "Motivo ficticio de informe guiado" not in fields[0].get("1.0","end-1c") or "Seguimiento ficticio de informe guiado" not in fields[3].get("1.0","end-1c"):
+            raise AssertionError("Inserción conjunta incompleta.")
         press(editor,"Redacción local")
         assistant=window(root,"Redacción local · Sin conexión")
         combo=only((w for w in walk(assistant) if isinstance(w,ttk.Combobox) and "Acuerdos" in w.cget("values")),"Selector de apartado")
@@ -142,6 +161,9 @@ def exercise_flows(root,tabs,db):
             raise AssertionError("No se guardó la redacción local con su evidencia.")
         if "Acuerdo ficticio de biblioteca confirmado." not in report["contenido"]["campos"]["Acuerdos"]:
             raise AssertionError("Fragmento de biblioteca no guardado.")
+        if not {"Motivo y objetivo","Seguimiento","Acuerdos"}<=set(report["contenido"]["redaccion_local"]):
+            raise AssertionError("Trazabilidad múltiple incompleta.")
+        results.append("Informe guiado: dos apartados preparados, preservación de texto y trazabilidad")
         results.append("Biblioteca: selección, cumplimentación, previsualización y guardado")
         results.append("Redacción local: selección, vista previa, inserción y trazabilidad")
         results.append("Creación, edición y revisión de informe")
