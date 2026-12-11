@@ -1,7 +1,7 @@
 """Asistente de redacción local. Sin portapapeles, conexiones ni archivos temporales."""
 import tkinter as tk
 from tkinter import ttk,messagebox
-from redaccion_local import STYLES,eligible,permitted,evidence,draft,compose
+from redaccion_local import STYLES,eligible,permitted,evidence,draft,compose,fingerprint
 from biblioteca_redaccion_ui import open_library
 
 def open_assistant(parent,widgets,apply,db=None,aid=None,report=None):
@@ -42,7 +42,7 @@ def open_assistant(parent,widgets,apply,db=None,aid=None,report=None):
     ttk.Label(frame,text="Vista previa del borrador").pack(anchor="w",pady=(5,0))
     preview=tk.Text(frame,height=6,wrap="word",state="disabled")
     preview.pack(fill="both",expand=True)
-    state={"items":[],"result":None}
+    state={"items":[],"result":None,"refs":[]}
     def show(w,text):
         w.configure(state="normal");w.delete("1.0","end");w.insert("1.0",text);w.configure(state="disabled")
     def invalidate(*_):
@@ -50,18 +50,21 @@ def open_assistant(parent,widgets,apply,db=None,aid=None,report=None):
         accept.configure(state="disabled")
         show(preview,"")
     def current_notes(): return notes.get("1.0","end-1c")
-    def append_fragment(text):
+    def append_fragment(text,ref):
         previous=current_notes()
         separator="\n\n" if previous.strip() else ""
         if len(previous+separator+text)> (4000 if report is not None else 5000):
             raise ValueError("El apartado excede el límite. Reduzca las notas antes de añadir otro fragmento.")
+        if len(state["refs"])>=32:raise ValueError("Máximo de referencias por apartado alcanzado.")
         notes.insert("end-1c",separator+text)
+        state["refs"].append(ref)
         invalidate()
     def selection(*_):
         show(source,"\n\n".join(state["items"][i].text for i in lb.curselection()))
         invalidate()
     def refresh(*_):
         # Cargar datos existentes, sin sustituir el apartado hasta aceptar.
+        state["refs"]=[]
         notes.delete("1.0","end")
         notes.insert("1.0",widgets[field.get()].get("1.0","end-1c"))
         lb.delete(0,"end")
@@ -76,10 +79,10 @@ def open_assistant(parent,widgets,apply,db=None,aid=None,report=None):
             n=current_notes()
             if report is None:
                 text=compose(key,style.get(),n,limit=5000)
-                spec=None
+                spec={"notas":n,"plantillas_pendientes":list(state["refs"]),"sha256_texto":fingerprint(text),"estilo":style.get()}
             else:
                 text,meta=draft(db,aid,report,key,style.get(),n,tokens)
-                spec={**meta,"notas":n,"tokens":tokens}
+                spec={**meta,"notas":n,"tokens":tokens,"plantillas_pendientes":list(state["refs"])}
             state["result"]=(key,text,spec,n,style.get(),tuple(tokens))
             show(preview,text)
             accept.configure(state="normal")
