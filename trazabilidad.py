@@ -65,7 +65,7 @@ def review_rows(db,aid,report,values,meta):
         elif m.get("sha256_texto")!=fingerprint(text):state="Editado tras generación"
         else:
             issues=source_status(db,aid,report,field,m) if report is not None else []
-            state="Revisar evidencias" if issues else "Asistido · fuentes sin cambios"
+            state="Revisar evidencias" if issues else ("Asistido · fuentes sin cambios" if m.get("fuentes") else "Asistido · notas profesionales")
         rows.append((field,state,len(m.get("fuentes",[])) if m else 0,len(m.get("plantillas",[])) if m else 0,issues))
     return rows
 
