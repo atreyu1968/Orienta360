@@ -3,6 +3,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 from academic_admin import list_courses, create_course, activate_course, close_course, create_student, student_history
 from user_admin import list_students
+from group_admin_wizard import open_groups
 
 def open_academic(parent,connect):
     win=tk.Toplevel(parent)
@@ -97,7 +98,7 @@ def open_academic(parent,connect):
         bar.pack(fill="x",pady=8)
         for label,action in actions:
             ttk.Button(bar,text=label,command=lambda a=action:guarded(a)).pack(side="left",padx=4)
-    buttons(courses_page,(("Nuevo curso",new_course),("Activar",activate),("Cerrar curso",close),("Actualizar",refresh)))
+    buttons(courses_page,(("Nuevo curso",new_course),("Activar",activate),("Cerrar curso",close),("Grupos y matrículas",lambda:open_groups(win,connect)),("Actualizar",refresh)))
     buttons(students_page,(("Nuevo expediente ficticio",new_student),("Actualizar",refresh)))
     students.bind("<<TreeviewSelect>>",lambda event:guarded(reload_history))
     guarded(refresh)
