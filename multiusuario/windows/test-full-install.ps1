@@ -16,7 +16,7 @@ foreach ($name in @($pg,$api)) {
 if ((Test-Path -LiteralPath $root) -or (Test-Path -LiteralPath $program)) { throw 'Instalación previa: no tocar' }
 $project=Split-Path -Parent $PSScriptRoot
 $exe=Join-Path $project 'release\Orienta360-0.40-Server-DEMO-x64-Setup.exe'
-$report=[ordered]@{ installation=$false; auto_start=$false; loopback_only=$false; authenticated=$false; service_restart=$false; retained_credentials=$false; duplicate_refused=$false }
+$report=[ordered]@{ installation=$false; auto_start=$false; loopback_only=$false; authenticated=$false; service_restart=$false; retained_credentials=$false; duplicate_refused=$false; initial_backup=$false; scheduled_backup=$false }
 $phase='install'
 function Check-Services {
     foreach ($name in @($pg,$api)) {
@@ -57,6 +57,30 @@ try {
     Check-Services
     Smoke
     $report.service_restart=$true
+    $phase='backup'
+    $backupPath=Join-Path $root 'Backups'
+    $initial=@(Get-ChildItem -LiteralPath $backupPath -Filter 'orienta-*.json' -File)
+    if ($initial.Count -lt 1) { throw 'Falta copia inicial' }
+    foreach ($item in $initial) {
+        $manifest=Get-Content -LiteralPath $item.FullName -Raw | ConvertFrom-Json
+        $dump=Join-Path $backupPath ($item.BaseName+'.dump.dpapi')
+        if ($manifest.verification -ne 'dpapi-roundtrip-and-temporary-db-restore' -or
+            (Get-FileHash -LiteralPath $dump -Algorithm SHA256).Hash -ne $manifest.sha256) { throw 'Copia no verificada' }
+    }
+    $report.initial_backup=$true
+    $task=Get-ScheduledTask -TaskName 'Orienta360-Backup-DEMO' -TaskPath '\'
+    if ($task.Principal.UserId -notin @('SYSTEM','NT AUTHORITY\SYSTEM','S-1-5-18')) { throw 'Identidad de tarea inesperada' }
+    $beforeCount=$initial.Count
+    Start-ScheduledTask -InputObject $task
+    $deadline=(Get-Date).AddMinutes(5)
+    do {
+        Start-Sleep -Seconds 2
+        $state=(Get-ScheduledTask -TaskName 'Orienta360-Backup-DEMO' -TaskPath '\').State
+        $count=@(Get-ChildItem -LiteralPath $backupPath -Filter 'orienta-*.json' -File).Count
+    } until (($state -ne 'Running' -and $count -gt $beforeCount) -or (Get-Date) -ge $deadline)
+    $info=Get-ScheduledTaskInfo -TaskName 'Orienta360-Backup-DEMO' -TaskPath '\'
+    if ($count -le $beforeCount -or $state -eq 'Running' -or $info.LastTaskResult -ne 0) { throw 'Tarea de copia no verificada' }
+    $report.scheduled_backup=$true
     $phase='duplicate'
     $proc=Start-Process -FilePath $exe -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' -Wait -PassThru
     if ($proc.ExitCode -eq 0) { throw 'Instalación duplicada no rechazada' }
