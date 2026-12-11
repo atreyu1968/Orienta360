@@ -14,6 +14,7 @@ from windows_bootstrap import dpapi
 from enrollment import fingerprint
 from enrollment_exchange import approve_file,load_public
 from terminal_admin import list_terminals,revoke_terminal
+from user_admin_wizard import open_users
 
 def main():
     if os.name!="nt" or not ctypes.windll.shell32.IsUserAnAdmin():
@@ -106,6 +107,7 @@ def main():
     bar.pack(fill="x",pady=12)
     for label,action in (("Actualizar",refresh),("Autorizar solicitud",approve),("Revocar seleccionado",revoke)):
         ttk.Button(bar,text=label,command=lambda a=action:guarded(a)).pack(side="left",padx=(0,8))
+    ttk.Button(bar,text="Profesionales y permisos",command=lambda:guarded(lambda:open_users(window,connect))).pack(side="right")
     guarded(refresh)
     window.mainloop()
     return 0
