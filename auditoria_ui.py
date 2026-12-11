@@ -114,6 +114,8 @@ def run():
     admin="Frase de prueba grafica administrador"
     orient="Frase de prueba grafica orientador"
     with TemporaryDirectory(prefix="orienta-ui-") as tmp, patch.dict(os.environ,{"LOCALAPPDATA":tmp}):
+        from auditoria_laboratorio import run as lab_test
+        lab_result=lab_test()
         path=Path(tmp)/"ui.db"
         with exclusive(path):
             create(path,secret)
@@ -129,7 +131,7 @@ def run():
                 try: results.append(exercise(db,s,ORIENTADOR))
                 finally: logout(db,s)
             finally: db.close()
-    return {"ok":True,"profiles":results,"scope":"Montaje, navegación y operaciones seleccionadas de actuación, informes, importación, asistencia, orientación, protocolos, tutoría, coordinación, evaluación psicopedagógica auxiliar, competencias y NEAE; solo datos sintéticos."}
+    return {"ok":True,"laboratorio":lab_result,"profiles":results,"scope":"Montaje, navegación y operaciones seleccionadas de actuación, informes, importación, asistencia, orientación, protocolos, tutoría, coordinación, evaluación psicopedagógica auxiliar, competencias y NEAE; solo datos sintéticos."}
 if __name__=="__main__":
     try:
         result=run()
