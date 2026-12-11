@@ -43,7 +43,8 @@ class GuidedTests(unittest.TestCase):
         v={"Objetivos":"","Coordinación":"Ya escrito"}
         with self.assertRaises(ValueError):build(v,set(v),{"Objetivos":self.plan(tokens=["act:1:objetivo"])})
         g=build(v,set(v),{"Objetivos":self.plan("Objetivo institucional ficticio")})
-        self.assertIsNone(g["Objetivos"][1])
+        self.assertEqual(g["Objetivos"][1]["estilo"],"Narrativo")
+        self.assertNotIn("fuentes",g["Objetivos"][1])
         self.assertTrue(validate_application(v,v,g))
     def test_changed_editor(self):
         g=self.generate({"Acuerdos":self.plan("Acuerdo ficticio")})
