@@ -78,7 +78,7 @@ def desktop(db,idle_seconds,session):
     if not technical:
         tabs.add(academic, text="Cursos y alumnado (demo)")
     tabs.add(area, text="Biblioteca documental")
-    mount_originals(tabs)
+    mount_originals(tabs,allow_network=db is None)
     if technical:
         mount_centre(tabs,db)
         audit=ttk.Frame(tabs,padding=10)
@@ -101,12 +101,12 @@ def desktop(db,idle_seconds,session):
             mount_centre(tabs,academic_db)
         mount_agenda(tabs,academic_db)
         mount_neae(tabs,academic_db)
-        mount_protocolos(tabs,academic_db)
+        mount_protocolos(tabs,academic_db,allow_network=db is None)
         mount_asistencia(tabs,academic_db)
         mount_vocacion(tabs,academic_db)
         mount_tutoria(tabs,academic_db)
         mount_institutional(tabs,academic_db)
-        mount_curriculum(tabs)
+        mount_curriculum(tabs,allow_network=db is None)
     ttk.Label(area, text="Demostración sin datos personales. Originales pendientes de revisión.",
               wraplength=670).pack(anchor="w", pady=(0, 12))
     filters = ttk.Frame(area)
@@ -144,6 +144,7 @@ def desktop(db,idle_seconds,session):
             cat, name, kind, url = CATALOG[int(sel[0])]
             info.set(name + " · " + kind + ". " + ("Fuente pública; no equivale a original verificado." if url else "Modelo interno pendiente de diseño y validación."))
     def open_source():
+        if db is not None:return
         sel = tree.selection()
         if not sel:
             return
@@ -152,10 +153,12 @@ def desktop(db,idle_seconds,session):
             messagebox.showinfo("Modelo interno", "No hay plantilla oficial enlazada.")
         elif messagebox.askyesno("Consulta externa", "Se abrirá la fuente pública en el navegador. ¿Continuar?"):
             webbrowser.open(url)
-    ttk.Button(bottom, text="Consultar fuente pública", command=open_source).pack(side="left")
+    ttk.Button(bottom, text="Consultar fuente pública", command=open_source,state="normal" if db is None else "disabled").pack(side="left")
     ttk.Button(bottom, text="Cerrar sesión" if db is not None else "Salir", command=root.destroy).pack(side="right")
     if db is not None:
         ttk.Button(header,text="Bloquear y cerrar sesión",command=root.destroy).pack(anchor="e")
+    if db is not None:
+        ttk.Label(area,text="Consultas externas: cierre la sesión y abra Recursos públicos desde el lanzador.",wraplength=670).pack(anchor="w")
     query.trace_add("write", refresh)
     category.trace_add("write", refresh)
     tree.bind("<<TreeviewSelect>>", details)
