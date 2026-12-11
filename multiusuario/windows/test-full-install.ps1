@@ -21,6 +21,7 @@ $phase='install'
 function Check-Services {
     foreach ($name in @($pg,$api)) {
         $svc=Get-CimInstance Win32_Service -Filter "Name='$name'"
+        if ($null -eq $svc) { throw "Servicio no registrado: $name" }
         if ($svc.State -ne 'Running' -or $svc.StartMode -ne 'Auto' -or $svc.StartName -ne "NT SERVICE\$name") { throw 'Configuración de servicio inesperada' }
     }
     foreach ($port in @(55432,8443)) {
@@ -35,6 +36,9 @@ function Smoke {
 try {
     $proc=Start-Process -FilePath $exe -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' -Wait -PassThru
     if ($proc.ExitCode -ne 0) { throw "Instalador: código $($proc.ExitCode)" }
+    $marker=Join-Path $root 'install-complete.txt'
+    if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) { throw 'Falta marcador de instalación autenticada' }
+    if ((Get-Content -LiteralPath $marker -Raw) -ne 'ORIENTA360-DEMO-OK') { throw 'Marcador incorrecto' }
     $report.installation=$true
     $phase='services'
     Check-Services
@@ -64,5 +68,17 @@ try {
     $phase='completed'
 } finally {
     $report.phase=$phase
-    $report | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'orienta-install-result.json') -Encoding UTF8
+    $report.root_exists=Test-Path -LiteralPath $root
+    $report.program_exists=Test-Path -LiteralPath $program
+    $report.services=@(foreach ($n in @($pg,$api)) {
+        $svc=Get-CimInstance Win32_Service -Filter "Name='$n'"
+        if ($null -eq $svc) { @{name=$n;exists=$false} }
+        else { @{name=$n;exists=$true;state=$svc.State;start=$svc.StartMode} }
+    })
+    $trace=Join-Path $program 'install-status.txt'
+    if (Test-Path -LiteralPath $trace -PathType Leaf) {
+        $report.trace=@(Get-Content -LiteralPath $trace | Where-Object { $_ -match '^(PHASE|FAILED)=' })
+    }
+    $report | ConvertTo-Json -Depth 5 | Write-Output
+    $report | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'orienta-install-result.json') -Encoding UTF8
 }
