@@ -45,7 +45,8 @@ def main():
         window.destroy()
         return 1
     ttk.Label(frame,text="Huella de la autoridad certificadora (confirmar por canal independiente)").pack(anchor="w")
-    ttk.Entry(frame,textvariable=tk.StringVar(window,value=ca_sha),state="readonly").pack(fill="x",pady=(0,12))
+    ca_display=tk.StringVar(window,value=ca_sha)
+    ttk.Entry(frame,textvariable=ca_display,state="readonly").pack(fill="x",pady=(0,12))
     tree=ttk.Treeview(frame,columns=("name","uuid","state"),show="headings",selectmode="browse")
     for col,title,width in (("name","Nombre",240),("uuid","Identificador",320),("state","Estado",140)):
         tree.heading(col,text=title)
@@ -54,7 +55,9 @@ def main():
     def refresh():
         with connect() as db:
             rows=list_terminals(db)
-        tree.delete(*tree.get_children())
+        children=tree.get_children()
+        if children:
+            tree.delete(*children)
         for uid,label,active in rows:
             tree.insert("","end",iid=str(uid),values=(label,str(uid),"Autorizado" if active else "Revocado"))
     def guarded(action):
@@ -67,7 +70,7 @@ def main():
         path=filedialog.askopenfilename(parent=window,filetypes=[("Solicitud pública","*.json")])
         if not path:
             return
-        data=load_public(path,("version","id","csr"))
+        load_public(path,("version","id","csr"))
         uid=simpledialog.askstring("Verificación","Introduzca el UUID recibido por un canal de confianza independiente:",parent=window)
         if not uid:
             return
