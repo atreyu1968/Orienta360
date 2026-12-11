@@ -41,8 +41,8 @@ def destination(path,fmt):
     if not p.is_absolute() or ".." in p.parts or p.parent!=root:
         raise ValueError("Guarde únicamente en la carpeta local de exportaciones DEMO.")
     # Nombres neutros: no identificadores ni nombres de alumnos, ni rutas ADS de NTFS.
-    if not re.fullmatch(r"DEMO-[A-Za-z0-9_-]{1,80}\."+fmt,p.name):
-        raise ValueError("Use un nombre neutro DEMO-... con la extensión correspondiente.")
+    if not re.fullmatch(r"DEMO-[a-f0-9]{16}\."+fmt,p.name):
+        raise ValueError("Conserve el nombre neutro generado por Orienta360 y la extensión.")
     _check_components(p)
     if p.exists():raise FileExistsError("El archivo ya existe. Elija otro nombre.")
     return p
