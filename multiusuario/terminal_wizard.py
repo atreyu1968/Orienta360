@@ -134,4 +134,12 @@ if __name__=="__main__":
             assert fingerprint((dest/"terminal.csr").read_bytes())==digest
             assert (dest/"terminal.id").read_text()==str(uid)
         raise SystemExit(0)
+    if sys.argv[1:]==["--prepare"]:
+        dest=private_root()
+        if not dest.exists():
+            create_request(dest)
+        private_root()
+        if not all((dest/f).is_file() for f in ("terminal.id","terminal.csr","terminal.key")):
+            raise SystemExit(1)
+        raise SystemExit(0)
     raise SystemExit(main())
