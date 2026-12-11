@@ -64,7 +64,7 @@ def open_wizard(parent,read_values,widgets,insert,db=None,aid=None,report=None):
     controls.pack(fill="x",pady=4)
     plans={}
     generated={}
-    current={"key":None,"items":[],"loading":False}
+    current={"key":None,"items":[],"loading":False,"refs":[]}
     def show(w,text):
         w.configure(state="normal");w.delete("1.0","end");w.insert("1.0",text);w.configure(state="disabled")
     def refresh():
@@ -74,7 +74,7 @@ def open_wizard(parent,read_values,widgets,insert,db=None,aid=None,report=None):
             else: tree.insert("","end",iid=str(i),values=(k,states[k]))
         progress.set(f"{len(plans)} apartados preparados · {sum(v=='Pendiente' for v in states.values())} pendientes · {sum(v=='Manual' for v in states.values())} de cumplimentación manual")
     def inputs():
-        return {"estilo":style.get(),"notas":notes.get("1.0","end-1c"),"tokens":[current["items"][i].token for i in lb.curselection()]}
+        return {"estilo":style.get(),"notas":notes.get("1.0","end-1c"),"tokens":[current["items"][i].token for i in lb.curselection()],"plantillas_pendientes":list(current["refs"])}
     def candidate():
         k=current["key"]
         return k is not None and k in editable and allowed(k,report) and not original[k].strip()
@@ -104,6 +104,7 @@ def open_wizard(parent,read_values,widgets,insert,db=None,aid=None,report=None):
         current["items"]=evidence(db,aid,report["curso_id"],report["fecha"],report["codigo"],key) if ok and report is not None else []
         for e in current["items"]:lb.insert("end",e.label+" · "+e.token)
         p=plans.get(key)
+        current["refs"]=list(p.get("plantillas_pendientes",[])) if p else []
         style.set(p["estilo"] if p else STYLES[0])
         if p:
             notes.insert("1.0",p["notas"])
@@ -117,13 +118,15 @@ def open_wizard(parent,read_values,widgets,insert,db=None,aid=None,report=None):
         mode.configure(state="readonly" if ok else "disabled")
         for b in (library,prepare,discard):b.configure(state="normal" if ok else "disabled")
         current["loading"]=False
-    def add_fragment(text):
+    def add_fragment(text,ref):
         if not candidate():raise ValueError("Apartado no editable.")
         prev=notes.get("1.0","end-1c")
         sep="\n\n" if prev.strip() else ""
         if len(prev+sep+text)>(4000 if report is not None else 5000):
             raise ValueError("El apartado excede el límite.")
+        if len(current["refs"])>=32:raise ValueError("Máximo de referencias por apartado alcanzado.")
         notes.insert("end-1c",sep+text)
+        current["refs"].append(ref)
         invalidate()
     library.configure(command=lambda:open_library(win,current["key"],add_fragment))
     def prepare_one():
@@ -140,6 +143,7 @@ def open_wizard(parent,read_values,widgets,insert,db=None,aid=None,report=None):
             messagebox.showerror("Informe guiado",str(exc),parent=win)
     def discard_one():
         invalidate()
+        current["refs"]=[]
         notes.delete("1.0","end")
         lb.selection_clear(0,"end")
         show(source,"")
