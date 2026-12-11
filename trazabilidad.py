@@ -3,9 +3,9 @@ No es firma digital ni historial inmutable frente a quien controla el almacén.
 """
 from pathlib import Path
 import os
-from redaccion_local import fingerprint,eligible
+from redaccion_local import fingerprint,permitted,compose,merge_provenance,VERSION
 from biblioteca_redaccion import fill,VERSION as LIB_VERSION
-from laboratorio_plantillas import fill_approved,approved
+from laboratorio_plantillas import fill_approved
 
 def resource_root():
     return Path(os.environ.get("LOCALAPPDATA") or Path.home()/".local"/"share")/"Orienta360"/"plantillas-genericas"
@@ -64,7 +64,7 @@ def review_rows(db,aid,report,values,meta):
         elif not m: state="Manual / sin procedencia acreditada"
         elif m.get("sha256_texto")!=fingerprint(text):state="Editado tras generación"
         else:
-            issues=source_status(db,aid,report,field,m)
+            issues=source_status(db,aid,report,field,m) if report is not None else []
             state="Revisar evidencias" if issues else "Asistido · fuentes sin cambios"
         rows.append((field,state,len(m.get("fuentes",[])) if m else 0,len(m.get("plantillas",[])) if m else 0,issues))
     return rows
@@ -85,3 +85,29 @@ def history(content,values,meta,revision,review):
     log=list(content.get("historial_redaccion",[]))
     log.append({"revision":revision+1,"revisado":bool(review),"cambios":changes})
     return log[-100:]
+
+
+def individual_meta(db,aid,report,values,pending=None):
+    out=merge_provenance(db,aid,report,values,pending)
+    for k,spec in (pending or {}).items():
+        if k in out and out[k]["sha256_texto"]==fingerprint(values[k]) and spec["sha256_texto"]==fingerprint(values[k]):
+            refs=references(k,spec["notas"],spec.get("plantillas_pendientes",[]))
+            if refs:out[k]["plantillas"]=refs
+    return out
+
+def institutional_meta(content,values,pending=None):
+    prior=content.get("redaccion_local",{})
+    out={k:v for k,v in prior.items() if k in values and v.get("sha256_texto")==fingerprint(values[k])}
+    for k,spec in (pending or {}).items():
+        if k not in values or not permitted(k):raise ValueError("Apartado institucional no admitido.")
+        if spec["sha256_texto"]!=fingerprint(values[k]):
+            out.pop(k,None)
+            continue
+        if spec.get("tokens") or spec.get("fuentes"):raise ValueError("No se admiten evidencias individuales.")
+        expected=compose(k,spec["estilo"],spec["notas"],limit=5000)
+        if expected!=values[k]:raise ValueError("Borrador institucional no coincidente.")
+        meta={"motor":VERSION,"estilo":spec["estilo"],"fuentes":[],"notas_profesional":True,"sha256_texto":fingerprint(expected)}
+        refs=references(k,spec["notas"],spec.get("plantillas_pendientes",[]))
+        if refs:meta["plantillas"]=refs
+        out[k]=meta
+    return out
