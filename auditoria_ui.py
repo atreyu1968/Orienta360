@@ -66,7 +66,14 @@ def exercise(db,session,expected):
                         raise AssertionError("No se puede abrir "+name)
                     root.update()
                     visited.append(name)
+                public_buttons=["Consultar fuente pública","Descargar / actualizar","Abrir copia local","Fuente oficial"]
+                if session.role=="orientador":public_buttons.extend(["Decreto 169/2026","Consultar texto normativo"])
+                for label in public_buttons:
+                    matches=[w for w in walk(root) if isinstance(w,ttk.Button) and w.cget("text")==label]
+                    if not matches or any(not w.instate(("disabled",)) for w in matches):
+                        raise AssertionError("Acceso externo disponible en sesión cifrada: "+label)
                 if session.role=="orientador":
+                    flows.append("Sesión cifrada: accesos públicos externos deshabilitados")
                     button(root,"Buscar expediente").invoke()
                     root.update()
                     windows=[w for w in walk(root) if isinstance(w,tk.Toplevel) and "Expediente individual" in w.title()]
