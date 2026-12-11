@@ -150,7 +150,9 @@ if __name__=="__main__":
             result=unattended(sys.argv[1:])
         except Exception as exc:
             if sys.stderr is not None:
-                print("Terminal preparation failed:",type(exc).__name__,file=sys.stderr)
+                reason=str(exc) if isinstance(exc,PermissionError) and str(exc) in (
+                    "Ruta redirigida","Propietario no autorizado","ACL ausente","ACL no privada","Herencia no protegida") else "No clasificado"
+                print("Terminal preparation failed:",type(exc).__name__,reason,file=sys.stderr)
             result=1
         raise SystemExit(result)
     raise SystemExit(main())
