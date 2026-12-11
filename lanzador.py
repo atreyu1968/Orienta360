@@ -185,6 +185,23 @@ def main():
     path.trace_add("write",refresh_state)
     refresh_state()
     for i in range(2): grid.columnconfigure(i,weight=1)
+    def show_initial():
+        try:
+            from provision_windows import read_initial
+            values=read_initial(Path(path.get()))
+            win=tk.Toplevel(root)
+            win.title("Credenciales iniciales DEMO")
+            ttk.Label(win,text="Solo para pruebas. Custodie las claves y cierre esta ventana.",padding=10).pack()
+            for k,v in values.items():
+                ttk.Label(win,text=k).pack()
+                entry=ttk.Entry(win,width=60)
+                entry.insert(0,v)
+                entry.configure(state="readonly")
+                entry.pack(padx=10,pady=4)
+            ttk.Button(win,text="Cerrar",command=win.destroy).pack(pady=10)
+        except Exception:
+            messagebox.showerror("Credenciales","No hay credenciales iniciales accesibles para esta cuenta de Windows.",parent=root)
+    ttk.Button(frame,text="Consultar credenciales iniciales DEMO",command=show_initial).pack(fill="x",pady=4)
     from laboratorio_ui import open_lab
     from recursos_publicos_ui import open_public_library
     from ia_local_demo_ui import open_demo as open_ai_demo
@@ -224,6 +241,9 @@ if __name__=="__main__":
     if len(sys.argv)==3 and sys.argv[1]=="--self-test":
         from smoke_distribucion import main as self_test
         raise SystemExit(self_test(sys.argv[2]))
+    if sys.argv[1:]==["--provision"]:
+        from provision_windows import main as provision_main
+        raise SystemExit(provision_main())
     if len(sys.argv)!=1:
         raise SystemExit(2)
     main()
