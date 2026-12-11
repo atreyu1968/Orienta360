@@ -128,7 +128,7 @@ def run_action(root,action,path):
 def main():
     root=tk.Tk()
     root.title("Orienta360 0.35 · Acceso local")
-    root.geometry("660x480")
+    root.geometry("660x520")
     root.minsize(570,350)
     frame=ttk.Frame(root,padding=20)
     frame.pack(fill="both",expand=True)
@@ -154,12 +154,14 @@ def main():
         ttk.Button(grid,text=label,command=lambda a=action:choose(a)).grid(row=i//2,column=i%2,sticky="ew",padx=4,pady=4)
     for i in range(2): grid.columnconfigure(i,weight=1)
     from laboratorio_ui import open_lab
+    from recursos_publicos_ui import open_public_library
     from ia_local_demo_ui import open_demo as open_ai_demo
     footer=ttk.Frame(frame)
     footer.pack(fill="x",pady=8)
     ttk.Button(footer,text="Laboratorio de plantillas genéricas",command=lambda:open_lab(root)).pack(side="left")
     ttk.Button(footer,text="Salir",command=root.quit).pack(side="right")
     ttk.Button(frame,text="IA local experimental (solo casos sintéticos)",command=lambda:open_ai_demo(root)).pack(fill="x",pady=4)
+    ttk.Button(frame,text="Recursos públicos y originales oficiales",command=lambda:open_public_library(root)).pack(fill="x",pady=4)
     root.protocol("WM_DELETE_WINDOW",root.quit)
     root.mainloop()
     if selected:
