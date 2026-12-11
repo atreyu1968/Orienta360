@@ -30,6 +30,10 @@ class ConcurrentTests(unittest.TestCase):
             with self.assertRaises(Conflict):
                 update_report(b,tb,terminals[1],report,1,{"demo":"B"})
             self.assertEqual(read_report(b,tb,terminals[1],report)[2],{"demo":"A"})
+            a.execute("UPDATE orienta.cursos_academicos SET estado='cerrado' WHERE id=%s",(year,))
+            with self.assertRaises(Conflict):
+                update_report(b,tb,terminals[1],report,2,{"demo":"C"})
+            self.assertEqual(read_report(b,tb,terminals[1],report)[2],{"demo":"A"})
             end_session(a,ta,terminals[0])
             with self.assertRaises(PermissionError):
                 read_report(a,ta,terminals[0],report)
