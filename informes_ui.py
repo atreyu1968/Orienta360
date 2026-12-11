@@ -16,6 +16,8 @@ from informe_guiado_ui import open_wizard
 from redaccion_local import eligible
 from trazabilidad import individual_meta
 from trazabilidad_ui import open_review
+from referente_ix_ui import open_matrix
+import referente_ix_guardado as ix
 
 def mount(tabs,db,selected):
     frame=ttk.Frame(tabs,padding=10)
@@ -58,6 +60,12 @@ def mount(tabs,db,selected):
         widgets={}
         choices={}
         pending={}
+        matrix_state={"subjects":None}
+        if report["codigo"] in ix.VARIANTS:
+            stored=report["contenido"].get("matriz_ix")
+            if stored is not None:
+                ix.validate_stored(report["codigo"],report["contenido"]["campos"],stored)
+            matrix_state["subjects"]=stored["materias"] if stored is not None else []
         for key in fields(report["codigo"]):
             ttk.Label(body,text=key).pack(anchor="w")
             options=aux.options(report["codigo"],key) if report["codigo"] in aux.MODELS else ()
@@ -77,7 +85,7 @@ def mount(tabs,db,selected):
             if review and not messagebox.askyesno("Revisar","¿Marcar como revisado? No podrá editarse después.",parent=win):
                 return
             try:
-                update(db,aid,rid,report["revision"],({k:w.get("1.0","end-1c") for k,w in widgets.items()}|{k:v.get() for k,v in choices.items()}),review,narrative=pending)
+                update(db,aid,rid,report["revision"],({k:w.get("1.0","end-1c") for k,w in widgets.items()}|{k:v.get() for k,v in choices.items()}),review,narrative=pending,matrix=matrix_state["subjects"])
                 win.destroy()
                 refresh()
             except Exception as exc:
@@ -96,6 +104,13 @@ def mount(tabs,db,selected):
         panel=ttk.Frame(win,padding=(8,0))
         panel.pack(fill="x")
         ttk.Button(panel,text="Procedencia e historial",command=provenance_panel).pack(side="left")
+        if report["codigo"] in ix.VARIANTS:
+            count=tk.StringVar(value=f"{len(matrix_state['subjects'])} selecciones de materias")
+            def apply_matrix(subjects):
+                matrix_state["subjects"]=subjects
+                count.set(f"{len(subjects)} selecciones de materias · pendiente de guardar")
+            ttk.Button(panel,text="Matriz de referentes IX",command=lambda:open_matrix(win,report["codigo"],matrix_state["subjects"],apply_matrix,report["estado"]=="borrador")).pack(side="left",padx=5)
+            ttk.Label(panel,textvariable=count).pack(side="left")
         buttons=ttk.Frame(win,padding=8)
         buttons.pack(fill="x")
         if report["estado"]=="borrador":
