@@ -10,7 +10,7 @@ def main():
     if os.name!="nt" or len(sys.argv)!=2:
         return 2
     command=sys.argv[1]
-    if command not in ("self-test","initialize","smoke","admin"):
+    if command not in ("self-test","initialize","smoke","admin","backup"):
         return 2
     try:
         if command=="admin":
@@ -32,6 +32,9 @@ def main():
             root=Path(os.environ["ProgramData"])/"Orienta360-Server-DEMO"
             if command=="initialize":
                 initialize(root)
+            elif command=="backup":
+                from backup_windows import create_backup
+                create_backup(root)
             else:
                 smoke(root)
         print("Operación DEMO completada:",command)
