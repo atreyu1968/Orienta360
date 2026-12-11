@@ -36,3 +36,12 @@ jobs:
           Set-Location multiusuario
           python -m unittest -v test_windows_dpapi
           if ($LASTEXITCODE -ne 0) { throw 'Pruebas DPAPI fallidas' }
+      - name: Compilar servicio nativo
+        shell: powershell
+        run: ./multiusuario/windows/build-service.ps1
+      - name: Publicar paquete experimental
+        uses: actions/upload-artifact@v4
+        with:
+          name: Orienta360-Server-DEMO-binarios
+          path: multiusuario/dist/Orienta360Server/
+          if-no-files-found: error
