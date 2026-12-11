@@ -2,7 +2,7 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 import webbrowser
-import time
+from sesion_segura import SessionGuard
 from academic_ui import mount
 from originales_ui import mount_originals
 from configuracion_ui import mount_centre
@@ -14,7 +14,7 @@ from asistencia_ui import mount as mount_asistencia
 from vocacion_ui import mount as mount_vocacion
 from tutoria_ui import mount as mount_tutoria
 from institucional_ui import mount as mount_institutional
-from permisos import restricted,audit_rows
+from permisos import restricted,audit_rows,revoke_desktop
 from contextlib import nullcontext
 from navegacion import attach
 from expediente_ui import open_expediente
@@ -40,19 +40,12 @@ def desktop(db,idle_seconds,session):
     height=min(680,max(460,root.winfo_screenheight()-100))
     root.geometry(f"{width}x{height}")
     root.minsize(min(900,width),min(520,height))
+    close=root.destroy
     if db is not None:
         root.title("Orienta360 | Demostración cifrada")
-        last=[time.monotonic()]
-        def activity(_event):
-            last[0]=time.monotonic()
-        for pattern in ("<KeyPress>","<ButtonPress>","<Motion>","<MouseWheel>"):
-            root.bind_all(pattern,activity,add="+")
-        def idle_check():
-            if time.monotonic()-last[0]>=idle_seconds:
-                root.destroy()
-            else:
-                root.after(1000,idle_check)
-        root.after(1000,idle_check)
+        guard=SessionGuard(root,idle_seconds,revoke=lambda:revoke_desktop(db))
+        close=guard.close
+    root.protocol("WM_DELETE_WINDOW",close)
     style = ttk.Style(root)
     style.configure("Treeview", rowheight=26)
     style.configure("NavHeading.TLabel",font=("Segoe UI",10,"bold"),foreground="#24496c")
@@ -154,9 +147,9 @@ def desktop(db,idle_seconds,session):
         elif messagebox.askyesno("Consulta externa", "Se abrirá la fuente pública en el navegador. ¿Continuar?"):
             webbrowser.open(url)
     ttk.Button(bottom, text="Consultar fuente pública", command=open_source,state="normal" if db is None else "disabled").pack(side="left")
-    ttk.Button(bottom, text="Cerrar sesión" if db is not None else "Salir", command=root.destroy).pack(side="right")
+    ttk.Button(bottom, text="Cerrar sesión" if db is not None else "Salir", command=close).pack(side="right")
     if db is not None:
-        ttk.Button(header,text="Bloquear y cerrar sesión",command=root.destroy).pack(anchor="e")
+        ttk.Button(header,text="Bloquear y cerrar sesión",command=close).pack(anchor="e")
     if db is not None:
         ttk.Label(area,text="Consultas externas: cierre la sesión y abra Recursos públicos desde el lanzador.",wraplength=670).pack(anchor="w")
     query.trace_add("write", refresh)
@@ -166,7 +159,7 @@ def desktop(db,idle_seconds,session):
     if not technical:
         ttk.Button(sidebar,text="Buscar expediente",command=lambda:open_expediente(root,academic_db)).pack(fill="x",padx=8,pady=(8,0))
     attach(sidebar,tabs)
-    ttk.Button(sidebar,text="Cerrar sesión" if db is not None else "Salir",command=root.destroy).pack(fill="x",padx=8,pady=8)
+    ttk.Button(sidebar,text="Cerrar sesión" if db is not None else "Salir",command=close).pack(fill="x",padx=8,pady=8)
     root.mainloop()
 
 if __name__ == "__main__":
