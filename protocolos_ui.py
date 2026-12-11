@@ -7,7 +7,7 @@ from academic_admin_ui import dialog
 from permisos import record
 from protocolos import SOURCES,DECREE,STATES,EVENTS,ROLES,create,get,listing,add_event
 
-def mount(tabs,db):
+def mount(tabs,db,allow_network=True):
     frame=ttk.Frame(tabs,padding=10)
     tabs.add(frame,text="Protocolos reservados")
     ttk.Label(frame,text="Solo datos ficticios. El registro no activa ni cierra protocolos oficiales. Ante una urgencia real, aplicar inmediatamente el procedimiento del centro y llamar al 112 cuando corresponda.",wraplength=800).pack(anchor="w",pady=4)
@@ -87,16 +87,18 @@ def mount(tabs,db):
           ("Nota administrativa ficticia","",None),("Revisión (solo programación)","",None),("Fundamento","",None)],
           lambda v:add_event(db,r[1],r[0],v["Fecha"],v["Actuación"],v["Función responsable"],v["Referencia DEMO-"],v["Nota administrativa ficticia"],v["Revisión (solo programación)"],v["Fundamento"]),refresh)
     def source():
+        if not allow_network:return
         r=selected()
         if r and messagebox.askyesno("Fuente oficial","Abrir fuente pública, sin transmitir información del expediente.",parent=frame):
             webbrowser.open(SOURCES[r[3]])
     def law():
+        if not allow_network:return
         if messagebox.askyesno("Normativa","Abrir el Decreto 169/2026 en el BOC.",parent=frame):
             webbrowser.open(DECREE)
     buttons=ttk.Frame(frame)
     buttons.pack(fill="x")
     for label,cmd in [("Nuevo registro",add),("Anotar actuación",event),("Fuente oficial",source),("Decreto 169/2026",law),("Actualizar",reload)]:
-        ttk.Button(buttons,text=label,command=cmd).pack(side="left",padx=3)
+        ttk.Button(buttons,text=label,command=cmd,state="disabled" if not allow_network and cmd in (source,law) else "normal").pack(side="left",padx=3)
     for v in (course,state):
         v.trace_add("write",refresh)
     tree.bind("<<TreeviewSelect>>",detail)
