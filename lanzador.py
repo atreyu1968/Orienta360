@@ -128,7 +128,7 @@ def run_action(root,action,path):
 def main():
     root=tk.Tk()
     root.title("Orienta360 0.32 · Acceso local")
-    root.geometry("660x390")
+    root.geometry("660x430")
     root.minsize(570,350)
     frame=ttk.Frame(root,padding=20)
     frame.pack(fill="both",expand=True)
@@ -153,7 +153,11 @@ def main():
     for i,(label,action) in enumerate((("Abrir sesión","abrir"),("Crear almacén","crear"),("Usuarios","usuarios"),("Cambiar contraseña individual","clave"),("Crear copia cifrada","copia"),("Restaurar a archivo nuevo","restaurar"))):
         ttk.Button(grid,text=label,command=lambda a=action:choose(a)).grid(row=i//2,column=i%2,sticky="ew",padx=4,pady=4)
     for i in range(2): grid.columnconfigure(i,weight=1)
-    ttk.Button(frame,text="Salir",command=root.quit).pack(anchor="e",pady=8)
+    from laboratorio_ui import open_lab
+    footer=ttk.Frame(frame)
+    footer.pack(fill="x",pady=8)
+    ttk.Button(footer,text="Laboratorio de plantillas genéricas",command=lambda:open_lab(root)).pack(side="left")
+    ttk.Button(footer,text="Salir",command=root.quit).pack(side="right")
     root.protocol("WM_DELETE_WINDOW",root.quit)
     root.mainloop()
     if selected:
