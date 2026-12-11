@@ -70,7 +70,9 @@ def open_library(parent,field,insert):
                 invalidate()
                 raise ValueError("Genere de nuevo la vista previa.")
             if messagebox.askyesno("Añadir fragmento","¿Añadir esta redacción a las notas del apartado? Compruebe que refleja información constatada.",parent=win):
-                insert(state["result"][1])
+                topic,variant,note=state["result"][0]
+                text=state["result"][1]
+                insert(text,{"tipo":"biblioteca","tema":topic,"estilo":variant,"nota":note,"texto":text})
                 close()
         except ValueError as exc:
             messagebox.showerror("Biblioteca",str(exc),parent=win)
