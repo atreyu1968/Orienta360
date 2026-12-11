@@ -95,6 +95,9 @@ def grant_group_access(conn,uid,course_id,group_id,mode,expected_ids):
     """
     with conn.transaction():
         snapshot=preview_group_access(conn,uid,course_id,group_id,mode)
+        # Bloquea altas y traslados concurrentes durante la confirmación,
+        # incluidas nuevas filas que no pueden bloquearse con FOR SHARE.
+        conn.execute("LOCK TABLE orienta.matriculas IN SHARE MODE")
         rows=conn.execute("""SELECT alumno_id FROM orienta.matriculas WHERE curso_id=%s AND grupo_id=%s
              ORDER BY alumno_id FOR SHARE""",(course_id,group_id)).fetchall()
         ids=tuple(r[0] for r in rows)
