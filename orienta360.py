@@ -1,4 +1,4 @@
-"""Orienta360 0.31: demostración con datos exclusivamente ficticios."""
+"""Orienta360 0.32: demostración con datos exclusivamente ficticios."""
 import tkinter as tk
 from tkinter import ttk, messagebox
 import webbrowser
@@ -61,7 +61,7 @@ def desktop(db,idle_seconds,session):
     header.pack(fill="x")
     tk.Label(header, text="Orienta360", font=("Segoe UI", 19, "bold"),
              fg="white", bg="#24496c").pack(anchor="w")
-    tk.Label(header, text=("Canarias · Escritorio 0.31 · DEMO CIFRADA" if db is not None else "Canarias · Escritorio 0.31 · DEMO TEMPORAL"),
+    tk.Label(header, text=("Canarias · Escritorio 0.32 · DEMO CIFRADA" if db is not None else "Canarias · Escritorio 0.32 · DEMO TEMPORAL"),
              font=("Segoe UI", 11), fg="white", bg="#24496c").pack(anchor="w")
     if session is not None:
         tk.Label(header,text=f"Usuario: {session.login} | {session.role}",fg="white",bg="#24496c").pack(anchor="w")
