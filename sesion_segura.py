@@ -30,8 +30,9 @@ class SessionGuard:
         self.revoke=revoke
         self.job=None
         self.disposed=False
+        self.bindings={}
         for pattern in ("<KeyPress>","<ButtonPress>","<MouseWheel>"):
-            window.bind_all(pattern,self.activity,add="+")
+            self.bindings[pattern]=window.bind_all(pattern,self.activity,add="+")
         window.bind("<Destroy>",self.destroyed,add="+")
         self.job=window.after(250,self.check)
     def destroyed(self,event):
@@ -42,6 +43,12 @@ class SessionGuard:
             try:self.window.after_cancel(self.job)
             except tk.TclError:pass
             self.job=None
+        # bind_all registra los callbacks en la raíz Tcl, no en la ventana modal.
+        for pattern,ident in self.bindings.items():
+            if ident:
+                try:self.window._root()._unbind(("bind","all",pattern),ident)
+                except tk.TclError:pass
+        self.bindings.clear()
     def close(self):
         if self.disposed:return
         self.disposed=True
