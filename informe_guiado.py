@@ -38,10 +38,10 @@ def build(values,editable,plans,db=None,aid=None,report=None):
         if report is None:
             if tokens: raise ValueError("La documentación institucional no admite evidencias individuales.")
             text=compose(key,style,notes,limit=5000)
-            spec=None
+            spec={"notas":notes,"estilo":style,"sha256_texto":fingerprint(text),"plantillas_pendientes":plan.get("plantillas_pendientes",[])}
         else:
             text,meta=draft(db,aid,report,key,style,notes,tokens)
-            spec={**meta,"notas":notes,"tokens":list(tokens)}
+            spec={**meta,"notas":notes,"tokens":list(tokens),"plantillas_pendientes":plan.get("plantillas_pendientes",[])}
         result[key]=(text,spec)
     return result
 def validate_application(original,current,generated):
