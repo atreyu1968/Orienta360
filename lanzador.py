@@ -91,6 +91,13 @@ def path_state(raw):
         return "missing"
     except (OSError,ValueError,RuntimeError):return "invalid"
 
+def storage_secret(root,path):
+    """Solo el almacén predeterminado provisionado usa DPAPI; otros conservan su clave manual."""
+    from provision_windows import credential_path, read_initial
+    if path == default_path().resolve() and credential_path(path).is_file():
+        return read_initial(path)["almacen"]
+    return ask(root,"Almacén cifrado","Frase de paso del almacén",True)
+
 def run_action(root,action,path):
     state=path_state(str(path))
     if action=="crear" and state!="missing":raise ValueError("Seleccione un archivo nuevo.")
@@ -101,7 +108,7 @@ def run_action(root,action,path):
             title="Nueva ruta (no se sobrescribe ningún archivo)")
         if not dest: raise Cancelled()
         if not messagebox.askyesno("Copia cifrada","La copia conserva la clave del almacén y las cuentas. Elija una ubicación institucional autorizada, no sincronizada. ¿Continuar?",parent=root): raise Cancelled()
-        maintenance(path,dest,ask(root,"Almacén","Frase de paso del almacén",True),ask(root,"Administrador","Usuario administrador"),
+        maintenance(path,dest,storage_secret(root,path),ask(root,"Administrador","Usuario administrador"),
                     ask(root,"Administrador","Frase de paso individual",True),restore=action=="restaurar")
         messagebox.showinfo("Operación completada","Nueva copia cifrada validada. No se ha sobrescrito ningún archivo.",parent=root)
         return
@@ -123,7 +130,7 @@ def run_action(root,action,path):
         messagebox.showinfo("Almacén creado","Almacén y cuenta inicial creados. Pulse Usuarios para dar de alta al orientador; después podrá abrir su sesión.",parent=root)
         return
     with exclusive(path):
-        db=open_checked(path,ask(root,"Almacén cifrado","Frase de paso del almacén",True))
+        db=open_checked(path,storage_secret(root,path))
         session=None
         try:
             session=login(root,db,allow_bootstrap=True)
@@ -150,7 +157,7 @@ def main():
     frame.pack(fill="both",expand=True)
     ttk.Label(frame,text="Orienta360",font=("Segoe UI",24,"bold")).pack(anchor="w")
     ttk.Label(frame,text="DEMO CIFRADA · Exclusivamente datos ficticios",font=("Segoe UI",11,"bold")).pack(anchor="w",pady=6)
-    ttk.Label(frame,text="Primera instalación: configure un almacén nuevo. Si ya tiene uno, use su ruta o pulse Buscar. No se sobrescriben archivos existentes.",wraplength=550).pack(anchor="w",pady=4)
+    ttk.Label(frame,text="El instalador prepara el almacén local automáticamente. Abra sesión con su usuario y contraseña individual. Para otros almacenes use Buscar.",wraplength=550).pack(anchor="w",pady=4)
     path=tk.StringVar(value=str(default_path()))
     row=ttk.Frame(frame)
     row.pack(fill="x",pady=6)
@@ -188,17 +195,21 @@ def main():
     def show_initial():
         try:
             from provision_windows import read_initial
-            values=read_initial(Path(path.get()))
+            selected_path=Path(path.get()).resolve()
+            if selected_path != default_path().resolve(): raise ValueError("Solo almacén predeterminado")
+            values=read_initial(selected_path)
             win=tk.Toplevel(root)
             win.title("Credenciales iniciales DEMO")
             ttk.Label(win,text="Solo para pruebas. Custodie las claves y cierre esta ventana.",padding=10).pack()
             for k,v in values.items():
+                if k=="almacen": continue
                 ttk.Label(win,text=k).pack()
                 entry=ttk.Entry(win,width=60)
                 entry.insert(0,v)
                 entry.configure(state="readonly")
                 entry.pack(padx=10,pady=4)
             ttk.Button(win,text="Cerrar",command=win.destroy).pack(pady=10)
+            win.after(60000,win.destroy)
         except Exception:
             messagebox.showerror("Credenciales","No hay credenciales iniciales accesibles para esta cuenta de Windows.",parent=root)
     ttk.Button(frame,text="Consultar credenciales iniciales DEMO",command=show_initial).pack(fill="x",pady=4)
