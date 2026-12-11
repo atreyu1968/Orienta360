@@ -1,0 +1,126 @@
+"""Asistente de incorporación Windows DEMO, por perfil de usuario.
+No utilizar con datos reales. La clave PEM queda bajo ACL privada;
+no se exporta ni se almacena la contraseña del orientador.
+"""
+import json
+import os
+from pathlib import Path
+import tkinter as tk
+from tkinter import ttk, filedialog, messagebox
+import win32api
+import win32con
+import win32security
+import ntsecuritycon
+from enrollment import create_request, fingerprint
+from enrollment_exchange import export_request, import_response
+from client import Client
+
+def private_root():
+    root=Path(os.environ["LOCALAPPDATA"])/"Orienta360-Terminal-DEMO"
+    token=win32security.OpenProcessToken(win32api.GetCurrentProcess(),win32con.TOKEN_QUERY)
+    user=win32security.GetTokenInformation(token,win32security.TokenUser)[0]
+    token.Close()
+    system=win32security.ConvertStringSidToSid("S-1-5-18")
+    admins=win32security.ConvertStringSidToSid("S-1-5-32-544")
+    allowed={win32security.ConvertSidToStringSid(s) for s in (user,system,admins)}
+    if not root.exists():
+        root.mkdir()
+        # Aún no se ha escrito ningún secreto.
+        acl=win32security.ACL()
+        for sid in (user,system,admins):
+            acl.AddAccessAllowedAceEx(win32security.ACL_REVISION,
+                win32con.CONTAINER_INHERIT_ACE|win32con.OBJECT_INHERIT_ACE,
+                ntsecuritycon.FILE_ALL_ACCESS,sid)
+        win32security.SetNamedSecurityInfo(str(root),win32security.SE_FILE_OBJECT,
+            win32security.DACL_SECURITY_INFORMATION|win32security.PROTECTED_DACL_SECURITY_INFORMATION,
+            None,None,acl,None)
+    def verify(path):
+        st=path.lstat()
+        if st.st_file_attributes & 0x400:
+            raise PermissionError("Ruta redirigida")
+        sd=win32security.GetNamedSecurityInfo(str(path),win32security.SE_FILE_OBJECT,
+            win32security.DACL_SECURITY_INFORMATION|win32security.OWNER_SECURITY_INFORMATION)
+        if win32security.ConvertSidToStringSid(sd.GetSecurityDescriptorOwner()) not in allowed:
+            raise PermissionError("Propietario no autorizado")
+        dacl=sd.GetSecurityDescriptorDacl()
+        if dacl is None:
+            raise PermissionError("ACL ausente")
+        for i in range(dacl.GetAceCount()):
+            ace=dacl.GetAce(i)
+            if ace[0][0]!=0 or win32security.ConvertSidToStringSid(ace[-1]) not in allowed:
+                raise PermissionError("ACL no privada")
+        if path==root and not sd.GetSecurityDescriptorControl()[0]&0x1000:
+            raise PermissionError("Herencia no protegida")
+    verify(root)
+    dest=root/"identity"
+    if dest.exists():
+        verify(dest)
+        for p in dest.iterdir():
+            verify(p)
+    return dest
+
+def main():
+    window=tk.Tk()
+    window.title("Orienta360 · Incorporación DEMO")
+    window.geometry("760x510")
+    window.minsize(620,480)
+    try:
+        dest=private_root()
+    except Exception:
+        messagebox.showerror("Orienta360","No se pudo verificar el almacenamiento privado.",parent=window)
+        window.destroy()
+        return 1
+    frame=ttk.Frame(window,padding=24)
+    frame.pack(fill="both",expand=True)
+    ttk.Label(frame,text="Incorporación de terminal",font=("Segoe UI",18,"bold")).pack(anchor="w")
+    ttk.Label(frame,text="Solo datos ficticios · Identidad vinculada a este perfil de Windows").pack(anchor="w",pady=(0,12))
+    status=tk.StringVar()
+    identity=tk.StringVar()
+    digest=tk.StringVar()
+    url=tk.StringVar()
+    ca_sha=tk.StringVar()
+    def refresh():
+        if (dest/"terminal.id").is_file() and (dest/"terminal.csr").is_file():
+            identity.set((dest/"terminal.id").read_text(encoding="ascii"))
+            digest.set(fingerprint((dest/"terminal.csr").read_bytes()))
+            status.set("Autorización importada" if (dest/"connection.json").is_file() else "Solicitud preparada")
+        else:
+            status.set("Sin identidad" if not dest.exists() else "Preparación incompleta: conservar para diagnóstico")
+    def guarded(action):
+        try:
+            private_root()
+            action()
+            refresh()
+        except Exception:
+            messagebox.showerror("Orienta360","Operación no completada. No se han sustituido credenciales existentes.",parent=window)
+    def generate():
+        if not dest.exists():
+            create_request(dest)
+        else:
+            raise FileExistsError()
+    def export():
+        path=filedialog.asksaveasfilename(parent=window,defaultextension=".json",filetypes=[("Solicitud Orienta360","*.json")])
+        if path:
+            export_request(dest,path)
+    def import_auth():
+        path=filedialog.askopenfilename(parent=window,filetypes=[("Autorización Orienta360","*.json")])
+        if path:
+            import_response(dest,path,ca_sha.get().strip(),url.get().strip())
+    ttk.Button(frame,text="1. Generar identidad",command=lambda:guarded(generate)).pack(anchor="w",pady=4)
+    for label,value in (("Identificador del terminal",identity),("Huella SHA-256 de la solicitud",digest)):
+        ttk.Label(frame,text=label).pack(anchor="w")
+        ttk.Entry(frame,textvariable=value,state="readonly").pack(fill="x",pady=(0,4))
+    ttk.Button(frame,text="2. Exportar solicitud pública",command=lambda:guarded(export)).pack(anchor="w",pady=4)
+    ttk.Separator(frame).pack(fill="x",pady=10)
+    ttk.Label(frame,text="3. Confirmar con el administrador por un canal independiente:").pack(anchor="w")
+    for label,value in (("Dirección HTTPS del servidor (puerto 8443)",url),("Huella SHA-256 de la autoridad certificadora",ca_sha)):
+        ttk.Label(frame,text=label).pack(anchor="w")
+        ttk.Entry(frame,textvariable=value).pack(fill="x",pady=(0,4))
+    ttk.Button(frame,text="4. Importar autorización",command=lambda:guarded(import_auth)).pack(anchor="w",pady=4)
+    ttk.Label(frame,textvariable=status).pack(anchor="w",pady=8)
+    refresh()
+    window.mainloop()
+    return 0
+
+if __name__=="__main__":
+    raise SystemExit(main())
