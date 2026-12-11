@@ -8,6 +8,10 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import uuid
+import psycopg
+from psycopg import sql
+from psycopg.conninfo import make_conninfo
 from datetime import datetime, timezone
 from windows_bootstrap import dpapi
 from pki import write_new
@@ -20,6 +24,31 @@ def _execute(executable,args,env):
     if result.returncode:
         raise RuntimeError("Herramienta PostgreSQL no completada")
     return result.stdout
+
+def _restore_check(tools,archive,env):
+    """Restaurar un volcado propio en una base nueva de nombre aleatorio.
+    No usar --create, --clean ni aceptar un nombre de base externo.
+    """
+    name="orienta_check_"+uuid.uuid4().hex
+    dsn=make_conninfo(host="127.0.0.1",port=55432,user="orienta_owner",
+                      password=env["PGPASSWORD"],dbname="postgres",connect_timeout=5)
+    counts={}
+    with psycopg.connect(dsn,autocommit=True) as db:
+        db.execute(sql.SQL("CREATE DATABASE {} TEMPLATE template0").format(sql.Identifier(name)))
+        try:
+            _execute(tools/"pg_restore.exe",["--host=127.0.0.1","--port=55432",
+                "--username=orienta_owner","--dbname="+name,"--no-password",
+                "--exit-on-error","--single-transaction","--no-owner","--no-acl",str(archive)],env)
+            with psycopg.connect(make_conninfo(dsn,dbname=name),autocommit=True) as check:
+                for table in ("usuarios","terminales","sesiones","alumnado","cursos_academicos",
+                              "informes","acceso_expediente","auditoria"):
+                    counts[table]=check.execute(sql.SQL("SELECT count(*) FROM orienta.{}").format(sql.Identifier(table))).fetchone()[0]
+                if counts["usuarios"]<2 or counts["terminales"]<1:
+                    raise RuntimeError("Copia inicial incompleta")
+        finally:
+            # Solo se elimina la base que acabamos de crear en esta ejecución.
+            db.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name)))
+    return counts
 
 def create_backup(root):
     if os.name!="nt":
@@ -51,12 +80,14 @@ def create_backup(root):
         listing=_execute(tools/"pg_restore.exe",["--list",str(check)],env)
         if not all(name in listing for name in (b"orienta",b"usuarios",b"informes",b"alumnado")):
             raise RuntimeError("Catálogo de copia incompleto")
+        counts=_restore_check(tools,check,env)
         stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
         final=destination/("orienta-"+stamp+".dump.dpapi")
         metadata=destination/("orienta-"+stamp+".json")
         write_new(final,encrypted)
         write_new(metadata,json.dumps({"format":"orienta-demo-dpapi-v1","utc":stamp,
             "bytes":len(encrypted),"sha256":hashlib.sha256(encrypted).hexdigest(),
-            "verification":"dpapi-roundtrip-and-pg_restore-list",
+            "verification":"dpapi-roundtrip-and-temporary-db-restore",
+            "restored_counts":counts,
             "scope":"database-only; machine-bound"},indent=2).encode("utf-8"))
     return final
