@@ -56,3 +56,19 @@ class DatabaseExchangeTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT count(*) FROM orienta.terminales").fetchone()[0],1)
             with self.assertRaises(FileExistsError):
                 approve_file(db,k,ca,req,res,str(uid),sha,"DEMO",url)
+            from terminal_admin import list_terminals, revoke_terminal
+            from auth import password_digest
+            from operations import start_session, authorize
+            user=db.execute("INSERT INTO orienta.usuarios(login,rol,digest) VALUES (%s,%s,%s) RETURNING id",("orientador","orientador",password_digest("Ficticio-demo-123"))).fetchone()[0]
+            token=start_session(db,user,uid)
+            with db.transaction():
+                self.assertEqual(authorize(db,token,uid)[0],user)
+            self.assertEqual(list_terminals(db),[(uid,"DEMO",True)])
+            self.assertTrue(revoke_terminal(db,uid))
+            self.assertFalse(revoke_terminal(db,uid))
+            self.assertEqual(list_terminals(db),[(uid,"DEMO",False)])
+            with self.assertRaises(PermissionError), db.transaction():
+                authorize(db,token,uid)
+            with self.assertRaises(PermissionError):
+                start_session(db,user,uid)
+            self.assertEqual(db.execute("SELECT count(*) FROM orienta.auditoria WHERE terminal_id=%s AND accion='REVOCACION_TERMINAL_LOCAL'",(uid,)).fetchone()[0],1)
