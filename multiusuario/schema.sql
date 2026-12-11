@@ -92,7 +92,9 @@ CREATE TABLE auditoria (
  usuario_id bigint REFERENCES usuarios(id),
  terminal_id uuid REFERENCES terminales(id),
  accion text NOT NULL,
- informe_id bigint REFERENCES informes(id)
+ informe_id bigint REFERENCES informes(id),
+ alumno_id bigint REFERENCES alumnado(id),
+ grupo_id bigint REFERENCES grupos(id)
 );
 -- El servicio deberá ejecutar autorización, actualización optimista y auditoría
 -- dentro de la misma transacción; no exponer estas tablas a los terminales.
