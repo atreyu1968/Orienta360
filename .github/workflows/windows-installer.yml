@@ -71,3 +71,14 @@ jobs:
           path: auditoria-original-acuerdos/
           if-no-files-found: warn
           retention-days: 7
+      - name: Auditoría de fuentes EOEP VIII y IX
+        continue-on-error: true
+        run: python auditoria_original_eoep.py --confirmar-descarga-publica --salida auditoria-original-eoep
+      - name: Conservar originales públicos EOEP y diagnóstico
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Orienta360-EOEP-VIII-IX-auditoria-publica
+          path: auditoria-original-eoep/
+          if-no-files-found: warn
+          retention-days: 7
