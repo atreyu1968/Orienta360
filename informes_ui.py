@@ -214,6 +214,7 @@ def mount(tabs,db,selected):
         try:
             from anexo_visual import load_original,render as render_visual
             from anexos_acuerdo_visual import load_original as load_agreement,render as render_agreement
+            from consentimiento_visual import load_original as load_consent,render as render_consent
             from originales import root_path
             import pypdfium2 as pdfium
             from PIL import ImageTk
@@ -226,7 +227,10 @@ def mount(tabs,db,selected):
             elif code in ("DIV-3A","DIV-3C"):
                 data,digest=load_agreement(root_path(),code)
                 payload=render_agreement(data,digest,report)
-            else:raise ValueError("Seleccione una ficha auxiliar 3A, 3B o 3C revisada.")
+            elif code=="EOEP-VIII":
+                data,digest=load_consent(root_path())
+                payload=render_consent(data,digest,report)
+            else:raise ValueError("Seleccione una ficha auxiliar 3A, 3B, 3C o VIII revisada.")
             doc=pdfium.PdfDocument(payload)
             try:
                 page=doc[0]
@@ -244,7 +248,7 @@ def mount(tabs,db,selected):
             messagebox.showerror("Prueba visual de anexo",str(exc),parent=frame)
             return
         win=tk.Toplevel(frame)
-        win.title("Anexo "+code.removeprefix("DIV-")+" · Prueba visual ficticia · NO OFICIAL")
+        win.title("Anexo "+code.removeprefix("DIV-").removeprefix("EOEP-")+" · Prueba visual ficticia · NO OFICIAL")
         win.geometry("920x680")
         win.transient(frame.winfo_toplevel())
         win.grab_set()
@@ -293,6 +297,6 @@ def mount(tabs,db,selected):
     for i,(label,cmd) in enumerate([("Nuevo informe",add),("Anexo auxiliar",from_annex),("Desde actuación",from_action),("Abrir / editar",edit),("Vista previa",show),("PDF",lambda:export("pdf")),("Word",lambda:export("docx")),("ODT / Writer",lambda:export("odt"))]):
         ttk.Button(bar,text=label,command=cmd).grid(row=i//4,column=i%4,sticky="ew",padx=3,pady=3)
     for i in range(4): bar.columnconfigure(i,weight=1)
-    ttk.Button(frame,text="Prueba visual anexos 3A / 3B / 3C (PDF)",command=visual_annex).pack(anchor="w",pady=4)
+    ttk.Button(frame,text="Prueba visual anexos 3A / 3B / 3C / VIII (PDF)",command=visual_annex).pack(anchor="w",pady=4)
     t.bind("<Double-1>",lambda e:edit())
     return refresh
