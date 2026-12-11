@@ -1,0 +1,108 @@
+"""Panel administrativo local Windows DEMO, no disponible por HTTPS.
+Requiere elevación Windows; no almacenar credenciales en campos de interfaz.
+"""
+import ctypes
+import os
+from pathlib import Path
+import tkinter as tk
+from tkinter import ttk, filedialog, messagebox, simpledialog
+import psycopg
+from psycopg.conninfo import make_conninfo
+from cryptography import x509
+from cryptography.hazmat.primitives import serialization
+from windows_bootstrap import dpapi
+from enrollment import fingerprint
+from enrollment_exchange import approve_file,load_public
+from terminal_admin import list_terminals,revoke_terminal
+
+def main():
+    if os.name!="nt" or not ctypes.windll.shell32.IsUserAnAdmin():
+        return 2
+    root=Path(os.environ["ProgramData"])/"Orienta360-Server-DEMO"
+    config=root/"Configuration"/"instance"
+    window=tk.Tk()
+    window.title("Orienta360 - Administración local DEMO")
+    window.geometry("950x520")
+    window.minsize(700,420)
+    frame=ttk.Frame(window,padding=20)
+    frame.pack(fill="both",expand=True)
+    ttk.Label(frame,text="Administración de terminales",font=("Segoe UI",18,"bold")).pack(anchor="w")
+    ttk.Label(frame,text="Solo datos ficticios. Operaciones locales con privilegios administrativos de Windows.").pack(anchor="w",pady=8)
+    def connect():
+        password=dpapi((root/"Configuration"/"postgres-owner.dpapi").read_bytes(),True).decode()
+        dsn=make_conninfo(host="127.0.0.1",port=55432,dbname="orienta360",user="orienta_owner",
+                          password=password,connect_timeout=5,options="-c statement_timeout=5000 -c lock_timeout=3000")
+        return psycopg.connect(dsn,autocommit=True)
+    try:
+        ca_pem=(config/"ca.pem").read_bytes()
+        ca=x509.load_pem_x509_certificate(ca_pem)
+        ca_sha=fingerprint(ca_pem)
+        local_id=(config/"terminal.json").read_text(encoding="utf-8")
+        import json
+        local_id=json.loads(local_id)["terminal"]
+    except Exception:
+        messagebox.showerror("Orienta360","No se ha encontrado una configuración válida.",parent=window)
+        window.destroy()
+        return 1
+    ttk.Label(frame,text="Huella de la autoridad certificadora (confirmar por canal independiente)").pack(anchor="w")
+    ttk.Entry(frame,textvariable=tk.StringVar(window,value=ca_sha),state="readonly").pack(fill="x",pady=(0,12))
+    tree=ttk.Treeview(frame,columns=("name","uuid","state"),show="headings",selectmode="browse")
+    for col,title,width in (("name","Nombre",240),("uuid","Identificador",320),("state","Estado",140)):
+        tree.heading(col,text=title)
+        tree.column(col,width=width)
+    tree.pack(fill="both",expand=True)
+    def refresh():
+        with connect() as db:
+            rows=list_terminals(db)
+        tree.delete(*tree.get_children())
+        for uid,label,active in rows:
+            tree.insert("","end",iid=str(uid),values=(label,str(uid),"Autorizado" if active else "Revocado"))
+    def guarded(action):
+        try:
+            action()
+            refresh()
+        except Exception:
+            messagebox.showerror("Orienta360","Operación no completada. Revisar configuración local; no repetir una autorización sin comprobar el registro.",parent=window)
+    def approve():
+        path=filedialog.askopenfilename(parent=window,filetypes=[("Solicitud pública","*.json")])
+        if not path:
+            return
+        data=load_public(path,("version","id","csr"))
+        uid=simpledialog.askstring("Verificación","Introduzca el UUID recibido por un canal de confianza independiente:",parent=window)
+        if not uid:
+            return
+        sha=simpledialog.askstring("Verificación","Introduzca la huella SHA-256 recibida por ese mismo canal:",parent=window)
+        if not sha:
+            return
+        label=simpledialog.askstring("Terminal","Nombre del puesto (sin datos personales):",parent=window)
+        if not label:
+            return
+        # Aún no se ha habilitado LAN. No distribuir direcciones remotas no comprobadas.
+        url="https://127.0.0.1:8443"
+        if not messagebox.askyesno("Confirmar","Autorizar esta identidad solo para pruebas locales? El acceso LAN aún está deshabilitado.",parent=window):
+            return
+        output=filedialog.asksaveasfilename(parent=window,defaultextension=".json",filetypes=[("Autorización pública","*.json")])
+        if not output:
+            return
+        key=serialization.load_pem_private_key((config/"ca.key").read_bytes(),password=None)
+        with connect() as db:
+            approve_file(db,key,ca,path,output,uid.strip(),sha.strip(),label.strip(),url)
+        messagebox.showinfo("Orienta360","Autorización pública generada. Verifique la huella de CA por canal independiente.",parent=window)
+    def revoke():
+        selected=tree.selection()
+        if not selected:
+            return
+        uid=selected[0]
+        if uid==local_id:
+            messagebox.showwarning("Orienta360","El terminal inicial del servidor está protegido en este asistente.",parent=window)
+            return
+        if messagebox.askyesno("Revocar","Revocar definitivamente la identidad seleccionada?",parent=window):
+            with connect() as db:
+                revoke_terminal(db,uid)
+    bar=ttk.Frame(frame)
+    bar.pack(fill="x",pady=12)
+    for label,action in (("Actualizar",refresh),("Autorizar solicitud",approve),("Revocar seleccionado",revoke)):
+        ttk.Button(bar,text=label,command=lambda a=action:guarded(a)).pack(side="left",padx=(0,8))
+    guarded(refresh)
+    window.mainloop()
+    return 0
