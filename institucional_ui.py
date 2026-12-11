@@ -91,7 +91,8 @@ def mount(tabs,db):
             try:
                 values={k:w.get("1.0","end-1c") for k,w in widgets.items()}
                 meta=institutional_meta(d["contenido"],values,pending) if d["estado"]=="borrador" else d["contenido"].get("redaccion_local",{})
-                open_review(win,d["contenido"],values,meta)
+                display=d["contenido"].get("redaccion_local",{})|pending|meta
+                open_review(win,d["contenido"],values,display)
             except ValueError as exc:messagebox.showerror("Procedencia",str(exc),parent=win)
         panel=ttk.Frame(win,padding=(8,0))
         panel.pack(fill="x")
