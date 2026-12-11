@@ -52,7 +52,7 @@ var ResultCode: Integer;
     Args: String;
 begin
   if CurStep = ssPostInstall then begin
-    Args := '-NoProfile -NonInteractive -File "' +
+    Args := '-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' +
       ExpandConstant('{app}\windows\install-server-demo.ps1') +
       '" -PostgresPackage "' + ExpandConstant('{app}\packages\postgresql.zip') +
       '" -PostgresSha256 {#PgSha256}';
