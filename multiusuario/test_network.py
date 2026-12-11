@@ -1,0 +1,90 @@
+"""Prueba integral de red con PostgreSQL desechable y PKI temporal.
+Ejecutar únicamente en CI, con una base vacía y ORIENTA_TEST_DSN.
+"""
+import os
+import ssl
+import uuid
+import tempfile
+import threading
+import subprocess
+import unittest
+from pathlib import Path
+import psycopg
+from auth import password_digest
+from client import Client, RevisionConflict
+from server import Server, Handler
+
+@unittest.skipUnless(os.environ.get("ORIENTA_TEST_DSN"), "Sin PostgreSQL de prueba")
+class NetworkTests(unittest.TestCase):
+    def test_two_terminals(self):
+        dsn=os.environ["ORIENTA_TEST_DSN"]
+        with tempfile.TemporaryDirectory() as tmp, psycopg.connect(dsn,autocommit=True) as db:
+            root=Path(tmp)
+            def openssl(*args):
+                subprocess.run(["openssl",*args],cwd=root,check=True,
+                               stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            openssl("req","-x509","-newkey","rsa:2048","-nodes","-days","1",
+                    "-subj","/CN=Orienta360 Test CA","-keyout","ca.key","-out","ca.pem",
+                    "-addext","basicConstraints=critical,CA:TRUE",
+                    "-addext","keyUsage=critical,keyCertSign,cRLSign")
+            def issue(name,cn,extensions):
+                openssl("req","-newkey","rsa:2048","-nodes","-subj","/CN="+cn,
+                        "-keyout",name+".key","-out",name+".csr")
+                (root/(name+".ext")).write_text(extensions,encoding="ascii")
+                openssl("x509","-req","-in",name+".csr","-CA","ca.pem","-CAkey","ca.key",
+                        "-CAcreateserial","-days","1","-extfile",name+".ext","-out",name+".pem")
+            issue("server","localhost","basicConstraints=CA:FALSE\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:localhost\n")
+            terminals=[uuid.uuid4() for _ in range(3)]
+            for i,t in enumerate(terminals):
+                issue(f"client{i}",str(t),"basicConstraints=CA:FALSE\nextendedKeyUsage=clientAuth\n")
+            db.execute(Path(__file__).with_name("schema.sql").read_text(encoding="utf-8"))
+            password="Synthetic-test-only-2026"
+            ids=[]
+            for i,t in enumerate(terminals):
+                ids.append(db.execute("INSERT INTO orienta.usuarios(login,rol,digest) VALUES (%s,'orientador',%s) RETURNING id",(f"demo{i}",password_digest(password))).fetchone()[0])
+                db.execute("INSERT INTO orienta.terminales VALUES (%s,%s,%s)",(t,f"DEMO-{i}",i<2))
+            student=db.execute("INSERT INTO orienta.alumnado(nombre,apellidos) VALUES ('FICTICIO','PRUEBA') RETURNING id").fetchone()[0]
+            year=db.execute("INSERT INTO orienta.cursos_academicos(inicio) VALUES (2026) RETURNING id").fetchone()[0]
+            report=db.execute("INSERT INTO orienta.informes(alumno_id,curso_id,autor_id,titulo) VALUES (%s,%s,%s,'DEMO') RETURNING id",(student,year,ids[0])).fetchone()[0]
+            for uid in ids[:2]:
+                db.execute("INSERT INTO orienta.acceso_expediente VALUES (%s,%s,true)",(uid,student))
+            context=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            context.minimum_version=ssl.TLSVersion.TLSv1_2
+            context.load_cert_chain(root/"server.pem",root/"server.key")
+            context.load_verify_locations(cafile=str(root/"ca.pem"))
+            context.verify_mode=ssl.CERT_REQUIRED
+            server=Server(("127.0.0.1",0),Handler)
+            server.dsn=dsn
+            server.socket=context.wrap_socket(server.socket,server_side=True,do_handshake_on_connect=False)
+            worker=threading.Thread(target=server.serve_forever,daemon=True)
+            worker.start()
+            try:
+                url=f"https://localhost:{server.server_address[1]}"
+                clients=[Client(url,str(root/"ca.pem"),str(root/f"client{i}.pem"),str(root/f"client{i}.key")) for i in range(3)]
+                a,b,c=clients
+                with self.assertRaises(PermissionError):
+                    c.login("demo2",password)
+                with self.assertRaises(PermissionError):
+                    a.login("demo0","wrong")
+                a.login("demo0",password)
+                b.login("demo1",password)
+                self.assertEqual(a.read_report(report)["revision"],1)
+                self.assertEqual(b.read_report(report)["revision"],1)
+                self.assertEqual(a.save_report(report,1,{"demo":"A"})["revision"],2)
+                with self.assertRaises(RevisionConflict):
+                    b.save_report(report,1,{"demo":"B"})
+                self.assertEqual(b.read_report(report)["contenido"],{"demo":"A"})
+                old=b.token
+                b.token=a.token
+                with self.assertRaises(PermissionError):
+                    b.read_report(report)
+                b.token=old
+                a.logout()
+                self.assertEqual(b.read_report(report)["revision"],2)
+                db.execute("UPDATE orienta.terminales SET autorizado=false WHERE id=%s",(terminals[1],))
+                with self.assertRaises(PermissionError):
+                    b.read_report(report)
+            finally:
+                server.shutdown()
+                server.server_close()
+                worker.join(timeout=10)
