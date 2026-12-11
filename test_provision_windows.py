@@ -48,3 +48,26 @@ class ProvisionTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 provision(path)
             self.assertFalse(path.exists())
+
+    def test_resume_after_publication_interrupted(self):
+        from unittest.mock import patch
+        from provision_windows import pending_path
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "demo.db"
+            link = os.link
+            def interrupted(src, dst):
+                if Path(dst) == path:
+                    raise OSError("Interrupcion simulada")
+                return link(src, dst)
+            with patch("provision_windows.os.link", side_effect=interrupted):
+                with self.assertRaises(OSError):
+                    provision(path)
+            self.assertTrue(pending_path(path).is_dir())
+            self.assertFalse(path.exists())
+            before = credential_path(path).read_bytes()
+            self.assertEqual(provision(path), "recovered")
+            self.assertTrue(path.is_file())
+            self.assertFalse(pending_path(path).exists())
+            self.assertEqual(credential_path(path).read_bytes(), before)
+            db = open_checked(path, read_initial(path)["almacen"])
+            db.close()
