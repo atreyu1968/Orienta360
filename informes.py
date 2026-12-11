@@ -8,7 +8,7 @@ import formularios_aux as aux
 import psicopedagogia_aux as psi
 import orientacion_aux as ori
 import vocacion as voc
-from redaccion_local import merge_provenance
+from trazabilidad import individual_meta,assert_current,history
 
 TABLES=("informes_demo",)
 TEMPLATES={
@@ -117,7 +117,9 @@ def update(db,aid,rid,revision,values,review=False,narrative=None):
             aux.validate(report["codigo"],values,review)
         elif review and not all(values.values()):
             raise ValueError("Complete todos los campos antes de revisar.")
-        provenance=merge_provenance(db,aid,report,values,narrative)
+        provenance=individual_meta(db,aid,report,values,narrative)
+        if review: assert_current(db,aid,report,values,provenance)
+        report["contenido"]["historial_redaccion"]=history(report["contenido"],values,provenance,revision,review)
         report["contenido"]["campos"]=values
         if provenance: report["contenido"]["redaccion_local"]=provenance
         else: report["contenido"].pop("redaccion_local",None)
