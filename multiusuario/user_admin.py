@@ -70,6 +70,43 @@ def set_access(conn,uid,student_id,mode):
             conn.execute("""INSERT INTO orienta.acceso_expediente(usuario_id,alumno_id,editar)
               VALUES (%s,%s,%s) ON CONFLICT(usuario_id,alumno_id)
               DO UPDATE SET editar=excluded.editar""",(uid,student_id,mode=="edicion"))
-        # El esquema actual no tiene columna alumno_id en auditoria.
-        # Se registra el usuario afectado; falta el destino explícito.
-        conn.execute("INSERT INTO orienta.auditoria(usuario_id,accion) VALUES (%s,%s)",(uid,"PERMISO_"+mode.upper()+"_LOCAL"))
+        conn.execute("INSERT INTO orienta.auditoria(usuario_id,alumno_id,accion) VALUES (%s,%s,%s)",(uid,student_id,"PERMISO_"+mode.upper()+"_LOCAL"))
+
+def preview_group_access(conn,uid,course_id,group_id,mode):
+    """Instantánea explícita: permisos individuales, no una regla dinámica."""
+    if mode not in ("lectura","edicion"):
+        raise ValueError("Solo se permite conceder acceso en bloque")
+    with conn.transaction():
+        if not conn.execute("SELECT id FROM orienta.usuarios WHERE id=%s AND rol='orientador' AND activo FOR SHARE",(uid,)).fetchone():
+            raise PermissionError("Orientador no disponible")
+        if not conn.execute("""SELECT g.id FROM orienta.grupos g JOIN orienta.cursos_academicos c
+            ON c.id=g.curso_id WHERE g.id=%s AND c.id=%s AND c.estado='activo' FOR SHARE OF c""",(group_id,course_id)).fetchone():
+            raise ValueError("Grupo o curso no disponible")
+        rows=conn.execute("""SELECT m.alumno_id,a.editar FROM orienta.matriculas m
+            LEFT JOIN orienta.acceso_expediente a ON a.alumno_id=m.alumno_id AND a.usuario_id=%s
+            WHERE m.curso_id=%s AND m.grupo_id=%s ORDER BY m.alumno_id""",(uid,course_id,group_id)).fetchall()
+        return {"ids":tuple(r[0] for r in rows),"nuevos":sum(r[1] is None for r in rows),
+                "ampliados":sum(r[1] is False and mode=="edicion" for r in rows),
+                "conservados":sum(r[1] is True or (r[1] is False and mode=="lectura") for r in rows)}
+
+def grant_group_access(conn,uid,course_id,group_id,mode,expected_ids):
+    """Conceder a la lista revisada. No reducir permisos preexistentes.
+    Los traslados posteriores exigen revisión administrativa explícita.
+    """
+    with conn.transaction():
+        snapshot=preview_group_access(conn,uid,course_id,group_id,mode)
+        rows=conn.execute("""SELECT alumno_id FROM orienta.matriculas WHERE curso_id=%s AND grupo_id=%s
+             ORDER BY alumno_id FOR SHARE""",(course_id,group_id)).fetchall()
+        ids=tuple(r[0] for r in rows)
+        if not ids or ids!=tuple(expected_ids) or ids!=snapshot["ids"]:
+            raise ValueError("El grupo ha cambiado o está vacío; revise nuevamente")
+        changed=conn.execute("""WITH changed AS (
+            INSERT INTO orienta.acceso_expediente AS existing(usuario_id,alumno_id,editar)
+            SELECT %s,id,%s FROM unnest(%s::bigint[]) AS ids(id)
+            ON CONFLICT(usuario_id,alumno_id) DO UPDATE SET editar=excluded.editar
+            WHERE NOT existing.editar AND excluded.editar
+            RETURNING alumno_id)
+            INSERT INTO orienta.auditoria(usuario_id,alumno_id,grupo_id,accion)
+            SELECT %s,alumno_id,%s,%s FROM changed RETURNING alumno_id""",
+            (uid,mode=="edicion",list(ids),uid,group_id,"PERMISO_GRUPO_"+mode.upper()+"_LOCAL")).fetchall()
+        return len(changed)
