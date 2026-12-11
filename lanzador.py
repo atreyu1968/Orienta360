@@ -80,7 +80,21 @@ def manage(root,db,session):
     guard=SessionGuard(win,300)
     win.protocol("WM_DELETE_WINDOW",guard.close)
     root.wait_window(win)
+def path_state(raw):
+    """Distinguish first use from an existing file without opening or creating it."""
+    if not raw.strip():return "invalid"
+    try:
+        p=Path(raw).expanduser()
+        if p.suffix.lower()!=".db":return "invalid"
+        if p.is_file():return "existing"
+        if p.exists() or p.is_symlink():return "invalid"
+        return "missing"
+    except (OSError,ValueError,RuntimeError):return "invalid"
+
 def run_action(root,action,path):
+    state=path_state(str(path))
+    if action=="crear" and state!="missing":raise ValueError("Seleccione un archivo nuevo.")
+    if action!="crear" and state!="existing":raise ValueError("Seleccione un almacén existente.")
     path=Path(path).expanduser().resolve()
     if action in ("copia","restaurar"):
         dest=filedialog.asksaveasfilename(parent=root,defaultextension=".db",filetypes=[("Almacén cifrado","*.db")],
@@ -106,7 +120,7 @@ def run_action(root,action,path):
             try:
                 bootstrap(db,name,individual)
             finally: db.close()
-        messagebox.showinfo("Almacén creado","Almacén y cuenta inicial creados. Abra Usuarios para dar de alta al orientador.",parent=root)
+        messagebox.showinfo("Almacén creado","Almacén y cuenta inicial creados. Pulse Usuarios para dar de alta al orientador; después podrá abrir su sesión.",parent=root)
         return
     with exclusive(path):
         db=open_checked(path,ask(root,"Almacén cifrado","Frase de paso del almacén",True))
@@ -130,13 +144,13 @@ def run_action(root,action,path):
 def main():
     root=tk.Tk()
     root.title("Orienta360 0.37.1 · Acceso local")
-    root.geometry("660x520")
+    root.geometry("690x575")
     root.minsize(570,350)
     frame=ttk.Frame(root,padding=20)
     frame.pack(fill="both",expand=True)
     ttk.Label(frame,text="Orienta360",font=("Segoe UI",24,"bold")).pack(anchor="w")
     ttk.Label(frame,text="DEMO CIFRADA · Exclusivamente datos ficticios",font=("Segoe UI",11,"bold")).pack(anchor="w",pady=6)
-    ttk.Label(frame,text="Seleccione el almacén local. La recuperación crea un archivo nuevo; nunca sustituye el existente.",wraplength=550).pack(anchor="w",pady=4)
+    ttk.Label(frame,text="Primera instalación: configure un almacén nuevo. Si ya tiene uno, use su ruta o pulse Buscar. No se sobrescriben archivos existentes.",wraplength=550).pack(anchor="w",pady=4)
     path=tk.StringVar(value=str(default_path()))
     row=ttk.Frame(frame)
     row.pack(fill="x",pady=6)
@@ -145,15 +159,31 @@ def main():
         p=filedialog.askopenfilename(parent=root,filetypes=[("Almacén cifrado","*.db"),("Todos","*")])
         if p: path.set(p)
     ttk.Button(row,text="Buscar",command=browse).pack(side="left",padx=4)
+    status=tk.StringVar()
+    ttk.Label(frame,textvariable=status,wraplength=620,font=("Segoe UI",10,"bold")).pack(anchor="w",pady=4)
     selected=[]
     def choose(action):
-        if not path.get().strip(): return
+        state=path_state(path.get())
+        if (action=="crear" and state!="missing") or (action!="crear" and state!="existing"):
+            messagebox.showwarning("Almacén", "Seleccione un archivo nuevo para configurar o un almacén existente para acceder.",parent=root)
+            refresh_state()
+            return
         selected.append((action,path.get()))
         root.quit()
     grid=ttk.Frame(frame)
     grid.pack(fill="x",pady=8)
-    for i,(label,action) in enumerate((("Abrir sesión","abrir"),("Crear almacén","crear"),("Usuarios","usuarios"),("Cambiar contraseña individual","clave"),("Crear copia cifrada","copia"),("Restaurar a archivo nuevo","restaurar"))):
-        ttk.Button(grid,text=label,command=lambda a=action:choose(a)).grid(row=i//2,column=i%2,sticky="ew",padx=4,pady=4)
+    actions={}
+    for i,(label,action) in enumerate((("Abrir sesión","abrir"),("Primera configuración","crear"),("Usuarios","usuarios"),("Cambiar contraseña individual","clave"),("Crear copia cifrada","copia"),("Restaurar a archivo nuevo","restaurar"))):
+        b=ttk.Button(grid,text=label,command=lambda a=action:choose(a))
+        b.grid(row=i//2,column=i%2,sticky="ew",padx=4,pady=4)
+        actions[action]=b
+    def refresh_state(*_):
+        state=path_state(path.get())
+        status.set({"missing":"No existe un almacén en esta ruta. Pulse Primera configuración para crearlo.","existing":"Archivo localizado. Pulse Abrir sesión o Usuarios. Se comprobarán sus credenciales.","invalid":"Ruta no válida. Indique un archivo .db local."}[state])
+        for action,b in actions.items():
+            b.configure(state="normal" if (state=="missing" if action=="crear" else state=="existing") else "disabled")
+    path.trace_add("write",refresh_state)
+    refresh_state()
     for i in range(2): grid.columnconfigure(i,weight=1)
     from laboratorio_ui import open_lab
     from recursos_publicos_ui import open_public_library
@@ -165,16 +195,27 @@ def main():
     ttk.Button(frame,text="IA local experimental (solo casos sintéticos)",command=lambda:open_ai_demo(root)).pack(fill="x",pady=4)
     ttk.Button(frame,text="Recursos públicos y originales oficiales",command=lambda:open_public_library(root)).pack(fill="x",pady=4)
     root.protocol("WM_DELETE_WINDOW",root.quit)
-    root.mainloop()
-    if selected:
+    while True:
+        selected.clear()
+        root.mainloop()
+        if not selected:break
         root.withdraw()
         try: run_action(root,*selected[0])
         except Cancelled: pass
         except Exception:
-            # No exponer detalles del motor ni credenciales. Si el escritorio ya cerró, usar una nueva raíz.
+            # No exponer detalles del motor ni credenciales.
             try: root.winfo_exists()
-            except tk.TclError: root=tk.Tk();root.withdraw()
+            except tk.TclError:
+                root=tk.Tk();root.withdraw()
+                messagebox.showerror("Operación rechazada","No se pudo completar la sesión. Abra de nuevo Orienta360.",parent=root)
+                root.destroy()
+                return
             messagebox.showerror("Operación rechazada","Compruebe la ruta, las credenciales, el bloqueo y las dependencias. Si creó un almacén sin terminar la cuenta inicial, abra la sesión para completarla.",parent=root)
+        try:
+            if not root.winfo_exists():return
+            root.deiconify()
+            refresh_state()
+        except tk.TclError:return
     try: root.destroy()
     except tk.TclError: pass
 
