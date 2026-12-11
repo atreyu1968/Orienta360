@@ -1,0 +1,69 @@
+name: Orienta360 - instalador terminal Windows DEMO
+on:
+  workflow_dispatch:
+  push:
+    branches: [multiusuario]
+    paths:
+      - 'multiusuario/terminal_wizard.py'
+      - 'multiusuario/enrollment*.py'
+      - 'multiusuario/pki.py'
+      - 'multiusuario/client.py'
+      - 'multiusuario/windows/build-terminal.ps1'
+      - 'multiusuario/windows/Orienta360Terminal.iss'
+      - '.github/workflows/multiusuario-terminal.yml'
+permissions:
+  contents: read
+jobs:
+  terminal:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Compilar asistente y probar identidad
+        shell: powershell
+        run: ./multiusuario/windows/build-terminal.ps1
+      - name: Compilar instalador
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $iscc=Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          & $iscc ./multiusuario/windows/Orienta360Terminal.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Compilacion fallida' }
+      - name: Instalacion, reinstalacion y desinstalacion silenciosas
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $identity=Join-Path $env:LOCALAPPDATA 'Orienta360-Terminal-DEMO\identity'
+          $app=Join-Path $env:LOCALAPPDATA 'Programs\Orienta360-Terminal-DEMO'
+          if ((Test-Path $identity) -or (Test-Path $app)) { throw 'Datos previos: no modificar' }
+          $exe=Resolve-Path ./multiusuario/release/Orienta360-0.40-Terminal-DEMO-x64-Setup.exe
+          function Install {
+            $p=Start-Process -FilePath $exe -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "Instalacion fallida: $($p.ExitCode)" }
+          }
+          function Hashes {
+            (@('terminal.id','terminal.key','terminal.csr') | ForEach-Object {
+              (Get-FileHash -LiteralPath (Join-Path $identity $_) -Algorithm SHA256).Hash
+            }) -join ','
+          }
+          Install
+          $before=Hashes
+          Install
+          if ((Hashes) -ne $before) { throw 'Identidad sustituida' }
+          $p=Start-Process -FilePath (Join-Path $app 'unins000.exe') -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or (Hashes) -ne $before) { throw 'Desinstalacion no conserva identidad' }
+          Install
+          if ((Hashes) -ne $before) { throw 'Reinstalacion altera identidad' }
+          $hash=(Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+          Set-Content -LiteralPath "$exe.sha256" -Value "$hash  $([IO.Path]::GetFileName($exe))" -Encoding ASCII
+      - name: Publicar instalador validado
+        uses: actions/upload-artifact@v4
+        with:
+          name: Orienta360-0.40-Terminal-DEMO-Setup
+          path: |
+            multiusuario/release/*Terminal*.exe
+            multiusuario/release/*Terminal*.sha256
+          if-no-files-found: error
