@@ -8,6 +8,8 @@ from academic_admin_ui import dialog
 from institucional import MODELS,keys,create_document,listing,get,save,preview,render
 from redaccion_ui import open_assistant
 from informe_guiado_ui import open_wizard
+from trazabilidad import institutional_meta
+from trazabilidad_ui import open_review
 
 def mount(tabs,db):
     frame=ttk.Frame(tabs,padding=10)
@@ -85,6 +87,15 @@ def mount(tabs,db):
             if d["estado"]!="borrador":
                 w.configure(state="disabled")
         stats=tk.BooleanVar(value=True)
+        def provenance_panel():
+            try:
+                values={k:w.get("1.0","end-1c") for k,w in widgets.items()}
+                meta=institutional_meta(d["contenido"],values,pending) if d["estado"]=="borrador" else d["contenido"].get("redaccion_local",{})
+                open_review(win,d["contenido"],values,meta)
+            except ValueError as exc:messagebox.showerror("Procedencia",str(exc),parent=win)
+        panel=ttk.Frame(win,padding=(8,0))
+        panel.pack(fill="x")
+        ttk.Button(panel,text="Procedencia e historial",command=provenance_panel).pack(side="left")
         bar=ttk.Frame(win,padding=10)
         bar.pack(fill="x")
         def store(review):
