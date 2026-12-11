@@ -124,22 +124,33 @@ def main():
     window.mainloop()
     return 0
 
-if __name__=="__main__":
-    if sys.argv[1:]==["--self-test"]:
+def unattended(args):
+    if args==["--self-test"]:
         with tempfile.TemporaryDirectory(dir=os.environ["LOCALAPPDATA"]) as tmp:
             root=Path(tmp)/"test-terminal"
             dest=private_root(root)
             uid,digest=create_request(dest)
-            assert private_root(root)==dest
-            assert fingerprint((dest/"terminal.csr").read_bytes())==digest
-            assert (dest/"terminal.id").read_text()==str(uid)
-        raise SystemExit(0)
-    if sys.argv[1:]==["--prepare"]:
+            if private_root(root)!=dest or fingerprint((dest/"terminal.csr").read_bytes())!=digest or (dest/"terminal.id").read_text()!=str(uid):
+                raise RuntimeError("Identity self-test failed")
+        return 0
+    if args==["--prepare"]:
         dest=private_root()
         if not dest.exists():
             create_request(dest)
         private_root()
         if not all((dest/f).is_file() for f in ("terminal.id","terminal.csr","terminal.key")):
-            raise SystemExit(1)
-        raise SystemExit(0)
+            return 1
+        return 0
+    return 2
+
+if __name__=="__main__":
+    if len(sys.argv)>1:
+        # Never show modal dialogs on unattended installation or CI.
+        try:
+            result=unattended(sys.argv[1:])
+        except Exception as exc:
+            if sys.stderr is not None:
+                print("Terminal preparation failed:",type(exc).__name__,file=sys.stderr)
+            result=1
+        raise SystemExit(result)
     raise SystemExit(main())
