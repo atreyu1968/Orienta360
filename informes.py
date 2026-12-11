@@ -9,6 +9,7 @@ import psicopedagogia_aux as psi
 import orientacion_aux as ori
 import vocacion as voc
 from trazabilidad import individual_meta,assert_current,history
+import referente_ix_guardado as ix
 
 TABLES=("informes_demo",)
 TEMPLATES={
@@ -105,7 +106,7 @@ def get(db,aid,rid):
     if not row:
         raise ValueError("Informe inexistente.")
     return dict(fecha=row[0],codigo=row[1],estado=row[2],contenido=json.loads(row[3]),revision=row[4],version=row[5],curso_id=row[6],id=rid)
-def update(db,aid,rid,revision,values,review=False,narrative=None):
+def update(db,aid,rid,revision,values,review=False,narrative=None,matrix=None):
     with db:
         db.execute("BEGIN IMMEDIATE")
         report=get(db,aid,rid)
@@ -117,6 +118,15 @@ def update(db,aid,rid,revision,values,review=False,narrative=None):
             aux.validate(report["codigo"],values,review)
         elif review and not all(values.values()):
             raise ValueError("Complete todos los campos antes de revisar.")
+        p=report["contenido"]
+        if matrix is not None or "matriz_ix" in p:
+            if report["codigo"] not in ix.VARIANTS:raise ValueError("Matriz no aplicable.")
+            previous=p.get("matriz_ix")
+            if previous is not None:ix.validate_stored(report["codigo"],p["campos"],previous)
+            updated=ix.pack(report["codigo"],values,matrix if matrix is not None else previous["materias"])
+            delta=ix.change(previous,updated,revision+1)
+            if delta is not None:p["historial_matriz_ix"]=(p.get("historial_matriz_ix",[])+[delta])[-100:]
+            p["matriz_ix"]=updated
         provenance=individual_meta(db,aid,report,values,narrative)
         if review: assert_current(db,aid,report,values,provenance)
         report["contenido"]["historial_redaccion"]=history(report["contenido"],values,provenance,revision,review)
@@ -141,7 +151,8 @@ def sections(report):
       *(([("Informe comunicado de ejemplo",f"Registro {p['acta_informe']['id']} · {p['acta_informe']['fecha']} · revisión {p['acta_informe']['revision']}")]) if "acta_informe" in p else []),
       *(([("Referentes de origen",", ".join(map(str,p["referentes_origen"])))]) if "referentes_origen" in p else []),
       *(([("Plan vocacional de origen",f"Registro {p['plan_vocacional']['id']} · fecha de corte {p['plan_vocacional']['fecha_corte']}")]) if "plan_vocacional" in p else []),
-      *p["campos"].items()]
+      *p["campos"].items(),
+      *([("Matriz IX — selecciones manuales",ix.summary(report["codigo"],p["campos"],p["matriz_ix"]))] if "matriz_ix" in p else [])]
 def preview_text(report):
     return "DEMOSTRACIÓN — NO OFICIAL\n"+report["contenido"]["titulo"]+"\n\n"+"\n\n".join(k+"\n"+v for k,v in sections(report))
 def render(report,fmt):
