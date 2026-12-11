@@ -66,12 +66,15 @@ def update_report(conn, token, terminal_id, report_id, expected_revision, conten
         user, role = authorize(conn,token,terminal_id)
         if role != "orientador":
             raise PermissionError("Acceso denegado")
-        permitted = conn.execute("""SELECT a.editar FROM orienta.acceso_expediente a
+        permitted = conn.execute("""SELECT a.editar,c.estado FROM orienta.acceso_expediente a
             JOIN orienta.informes i ON i.alumno_id=a.alumno_id
-            WHERE i.id=%s AND a.usuario_id=%s FOR SHARE OF a""",
+            JOIN orienta.cursos_academicos c ON c.id=i.curso_id
+            WHERE i.id=%s AND a.usuario_id=%s FOR SHARE OF a,c""",
             (report_id,user)).fetchone()
         if not permitted or not permitted[0]:
             raise PermissionError("Acceso denegado")
+        if permitted[1]=="cerrado":
+            raise Conflict("El curso académico está cerrado; el informe es de solo lectura")
         row = conn.execute("""UPDATE orienta.informes
             SET contenido=%s,revision=revision+1,modificado=now()
             WHERE id=%s AND revision=%s AND estado='borrador'
