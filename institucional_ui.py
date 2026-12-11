@@ -75,6 +75,7 @@ def mount(tabs,db):
         inner.bind("<Configure>",lambda e:canvas.configure(scrollregion=canvas.bbox("all")))
         canvas.bind("<Configure>",lambda e:canvas.itemconfigure(wid,width=e.width))
         widgets={}
+        pending={}
         for k in keys(d["tipo"]):
             ttk.Label(inner,text=k).pack(anchor="w")
             w=tk.Text(inner,height=4,wrap="word")
@@ -90,14 +91,15 @@ def mount(tabs,db):
             if review and not messagebox.askyesno("Revisar","¿Cerrar la edición del documento de demostración?",parent=win):
                 return
             try:
-                save(db,*pair,d["revision"],{k:w.get("1.0","end-1c") for k,w in widgets.items()},review,stats.get())
+                save(db,*pair,d["revision"],{k:w.get("1.0","end-1c") for k,w in widgets.items()},review,stats.get(),narrative=pending)
                 win.destroy()
                 refresh()
             except Exception as exc:
                 messagebox.showerror("Documento",str(exc),parent=win)
-        def insert(key,text,_spec):
+        def insert(key,text,spec):
             widgets[key].delete("1.0","end")
             widgets[key].insert("1.0",text)
+            pending[key]=spec
         if d["estado"]=="borrador":
             ttk.Button(bar,text="Redacción local",command=lambda:open_assistant(win,widgets,insert)).pack(side="left",padx=5)
             ttk.Button(bar,text="Informe guiado",command=lambda:open_wizard(win,lambda:{k:w.get("1.0","end-1c") for k,w in widgets.items()},widgets,insert)).pack(side="left",padx=5)
