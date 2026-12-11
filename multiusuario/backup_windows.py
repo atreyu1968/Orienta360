@@ -50,7 +50,7 @@ def _restore_check(tools,archive,env):
             db.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name)))
     return counts
 
-def create_backup(root):
+def _create_backup(root):
     if os.name!="nt":
         raise RuntimeError("Requiere Windows")
     root=Path(root)
@@ -91,3 +91,24 @@ def create_backup(root):
             "restored_counts":counts,
             "scope":"database-only; machine-bound"},indent=2).encode("utf-8"))
     return final
+
+def create_backup(root):
+    """Excluir copias concurrentes, también entre tarea y panel."""
+    if os.name!="nt":
+        raise RuntimeError("Requiere Windows")
+    import msvcrt
+    lock=Path(root)/"Backups"/"backup.lock"
+    if lock.exists() and lock.lstat().st_file_attributes & 0x400:
+        raise PermissionError("Ruta redirigida")
+    with lock.open("a+b") as f:
+        f.seek(0)
+        if f.read(1)==b"":
+            f.write(b"0")
+            f.flush()
+        f.seek(0)
+        msvcrt.locking(f.fileno(),msvcrt.LK_NBLCK,1)
+        try:
+            return _create_backup(root)
+        finally:
+            f.seek(0)
+            msvcrt.locking(f.fileno(),msvcrt.LK_UNLCK,1)
