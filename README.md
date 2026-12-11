@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.31 — biblioteca profesional de redacción local (DEMO)
+## Estado: 0.32 — asistente de informes completos (DEMO)
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -455,3 +455,9 @@ La nueva fase 0.31 incorpora una biblioteca estática de 136 temas de redacción
 - No hay acceso a red, IA externa, importación de bibliotecas remotas, diagnósticos ni decisiones automáticas. Los temas están restringidos por apartado. Las plantillas no acreditan hechos ni eficacia de medidas. El profesional debe aportar y verificar contenido pertinente; usar solo datos ficticios.
 - Los fragmentos aceptados se consideran notas aportadas por el profesional en la trazabilidad existente. Todavía no se persiste el identificador de la estructura individual ni se habilita edición/importación de bibliotecas. El esquema 15 no cambia. Conserva los controles de revisión y exportación de la 0.30.
 - Nueve nuevas pruebas programadas y una comprobación gráfica adicional; 249 pruebas y 18 flujos previstos, pendientes de ejecución verificada. Código 0.31 publicado; no confundir con instalador 0.30. Se mantienen pendientes revisión de seguridad, validación de Windows cliente, aprobación institucional y firma digital.
+
+
+## Fase 0.32 — Informe guiado, varios apartados en una sesión
+La [compilación 0.31](https://github.com/atreyu1968/Orienta360/actions/runs/48678181980) superó 249 pruebas (43,874 s), 25 pantallas y 18 flujos. [Instalador 0.31](https://github.com/atreyu1968/Orienta360/actions/runs/48678181980/artifacts/16470896322), 27.679.258 bytes; conservación hasta el 25/12/2026 00:06 UTC. No firmado, pendiente ensayo de instalación específico.
+En el editor de un informe individual o de plan/memoria, pulse Informe guiado. El panel de apartados indica Con contenido, Manual, Pendiente o Preparado. Solo permite preparar campos narrativos vacíos autorizados. Seleccione un apartado, aporte notas, elija opcionalmente expresiones de biblioteca y hasta ocho evidencias pertinentes del mismo alumno, curso y fecha; genere la vista previa con Preparar apartado antes de cambiar de campo. Las notas no preparadas se pierden al navegar o cancelar. Tras preparar los apartados deseados, pulse Insertar apartados preparados y confirme. Se comprueba el informe, la revisión, el propietario, las evidencias y que no se sobrescriban textos. Se insertan los apartados en el editor, no en la base de datos hasta pulsar Guardar borrador o Guardar y revisar. No genera diagnósticos, decisiones de escolarización, firmas o consentimientos, ni completa campos sin datos. Los apartados institucionales solo admiten notas, sin evidencia individual. Conserva trazabilidad por campo en informes individuales mediante el motor 1.0; aún no existe trazabilidad por campo para documentos institucionales. No cambia el esquema 15 ni introduce dependencias o red.
+Diez pruebas nuevas y un flujo gráfico adicional previstos: 259 pruebas y 19 flujos, pendientes de ejecución verificada. Se mantiene la modalidad DEMO exclusivamente ficticia, revisión profesional obligatoria, firma y validación institucional pendientes. La generación es determinista, no un modelo lingüístico ni una garantía de anonimización.
