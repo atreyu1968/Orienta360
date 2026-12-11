@@ -1,5 +1,5 @@
 # Orquestador de instalación experimental, exclusivamente DEMO.
-# Requiere paquete PostgreSQL 17 aprobado y entorno de compilación Python.
+# Requiere paquete PostgreSQL 17 aprobado y binarios precompilados.
 # No es todavía el instalador EXE distribuible.
 [CmdletBinding()]
 param(
@@ -24,9 +24,10 @@ if ((Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash -ne $PostgresSha
 $project=Split-Path -Parent $PSScriptRoot
 $built=Join-Path $project 'dist\Orienta360Server'
 if (-not (Test-Path -LiteralPath (Join-Path $built 'Orienta360Server.exe') -PathType Leaf)) { throw 'Compilar servicio previamente' }
-# Verificar dependencias antes de realizar cambios en el sistema.
-& python -c "import psycopg, cryptography"
-if ($LASTEXITCODE -ne 0) { throw 'Faltan dependencias de desarrollo' }
+$helper=Join-Path $project 'dist\Orienta360Setup\Orienta360Setup.exe'
+if (-not (Test-Path -LiteralPath $helper -PathType Leaf)) { throw 'Falta herramienta de instalacion compilada' }
+& $helper self-test
+if ($LASTEXITCODE -ne 0) { throw 'Autoprueba de instalacion fallida' }
 $phase='directorios'
 try {
     & (Join-Path $PSScriptRoot 'prepare-directories.ps1')
@@ -35,7 +36,7 @@ try {
     $phase='instancia PostgreSQL'
     & (Join-Path $PSScriptRoot 'init-postgresql.ps1')
     $phase='base Orienta360'
-    & python (Join-Path $project 'windows_bootstrap.py')
+    & $helper initialize
     if ($LASTEXITCODE -ne 0) { throw 'Inicialización Orienta360 fallida' }
     $phase='archivos de servicio'
     & (Join-Path $PSScriptRoot 'prepare-runtime.ps1')
@@ -49,7 +50,7 @@ try {
     $phase='registro servicio central'
     & (Join-Path $PSScriptRoot 'register-server.ps1')
     $phase='prueba autenticada'
-    & python (Join-Path $project 'smoke_windows.py')
+    & $helper smoke
     if ($LASTEXITCODE -ne 0) { throw 'Prueba autenticada fallida' }
     Write-Output 'Instalación experimental local completada.'
 } catch {
