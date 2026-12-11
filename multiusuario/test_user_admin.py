@@ -3,7 +3,7 @@ import os
 import unittest
 from pathlib import Path
 import uuid
-from user_admin import create_user, list_users, disable_user, list_access, set_access
+from user_admin import create_user, list_users, disable_user, reset_password, list_access, set_access
 from auth import login
 from operations import read_report, update_report
 
@@ -41,9 +41,25 @@ class UserAdminTests(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 read_report(db,ta,terminal,report)
             set_access(db,b,student,"edicion")
+            set_access(db,a,student,"edicion")
+            ta2=login(db,"orientador.a",pa,terminal)
+            self.assertEqual(read_report(db,ta2,terminal,report)[0],report)
+            new_password=reset_password(db,a)
+            self.assertNotEqual(new_password,pa)
+            for stale in (ta,ta2):
+                with self.assertRaises(PermissionError):
+                    read_report(db,stale,terminal,report)
+            with self.assertRaises(PermissionError):
+                login(db,"orientador.a",pa,terminal)
+            fresh=login(db,"orientador.a",new_password,terminal)
+            self.assertEqual(read_report(db,fresh,terminal,report)[0],report)
+            self.assertEqual(read_report(db,tb,terminal,report)[0],report)
             self.assertTrue(disable_user(db,b))
             self.assertFalse(disable_user(db,b))
             with self.assertRaises(PermissionError):
                 read_report(db,tb,terminal,report)
             with self.assertRaises(PermissionError):
                 login(db,"orientador.b",pb,terminal)
+            with self.assertRaises(PermissionError):
+                reset_password(db,b)
+            self.assertEqual(db.execute("SELECT count(*) FROM orienta.auditoria WHERE usuario_id=%s AND accion='RESTABLECIMIENTO_CLAVE_LOCAL'",(a,)).fetchone()[0],1)
