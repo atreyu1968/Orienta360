@@ -69,4 +69,4 @@ def import_response(destination,response,trusted_ca_sha256,trusted_url):
     finish_request(dest,data["certificate"].encode("ascii"),data["ca"].encode("ascii"),trusted_ca_sha256)
     if not config.exists():
         write_new(config,payload)
-    return uid
+    return uuid.UUID(uid)
