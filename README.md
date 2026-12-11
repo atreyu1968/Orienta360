@@ -1,7 +1,7 @@
 # Orienta360 — Escritorio
 Gestión integral de la orientación educativa para IES de Canarias.
 
-## Estado: 0.30 — motor narrativo local (DEMO)
+## Estado: 0.31 — biblioteca profesional de redacción local (DEMO)
 Aplicación de escritorio, Windows 10/11 como plataforma inicial. Sin servidor web, sin nube, sin telemetría ni cuentas externas. No apta todavía para expedientes reales. El repositorio es público: nunca publicar datos de alumnado, informes cumplimentados, bases de datos, secretos o copias.
 
 ## Ejecutar la demostración
@@ -445,3 +445,13 @@ La nueva fase NO incorpora un modelo generativo, API, conexión a proveedor exte
 - El asistente no usa sockets, HTTP, servicios externos ni archivos temporales. Las notas y evidencias se mantienen en memoria y en el almacén; no se garantiza borrado seguro de RAM, protección frente a malware, portapapeles, capturas, copias de seguridad o sincronización del sistema operativo. Las exportaciones siguen siendo archivos sin cifrar en el destino autorizado. Se requiere revisión profesional y evaluación de riesgos institucional.
 - Diez nuevas pruebas programadas en test_redaccion_local.py y un flujo gráfico adicional en auditoria_flujos.py. Compilación 0.30 pendiente de verificación. El instalador anterior [0.29 verificado](https://github.com/atreyu1968/Orienta360/actions/runs/48675482049/artifacts/16467928989) superó 230 pruebas y 16 flujos; [auditoría 3B](https://github.com/atreyu1968/Orienta360/actions/runs/48675482049/artifacts/16467794411) generó dos ejemplos correctos técnicamente, nueva revisión visual pendiente. Ninguno incluye redacción local. Solo datos ficticios.
 - Próxima fase: ampliar biblioteca de fragmentos por apartados con variantes de redacción profesional; conservar separación estricta de generación genérica externa y datos de expediente. No integrar API externa con expedientes. Modelos locales únicamente opcionales y previa validación institucional.
+
+
+## Fase 0.31 — Biblioteca de expresiones profesionales
+La [compilación 0.30](https://github.com/atreyu1968/Orienta360/actions/runs/48677144453) superó 240 pruebas, 25 pantallas y 17 flujos, incluida la redacción local y su trazabilidad. [Instalador 0.30](https://github.com/atreyu1968/Orienta360/actions/runs/48677144453/artifacts/16469722589) (27.665.439 bytes, conservación hasta el 24/12/2026 23:58 UTC). Sin firma, sin ensayo de instalación específico de ese artefacto.
+La nueva fase 0.31 incorpora una biblioteca estática de 136 temas de redacción en 12 ámbitos (408 variantes de estructura: 3 por tema), con cobertura exacta de los 64 apartados narrativos permitidos por redaccion_local.py. No son 408 observaciones ni una biblioteca de 2.500 fragmentos independientes. Elaboración genérica asistida por IA, revisión profesional pendiente.
+- En Redacción local → Biblioteca de expresiones: elegir apartado, buscar tema, seleccionar explícitamente, leer orientación, introducir una nota constatada, seleccionar estilo, previsualizar y confirmar. El texto se añade a las notas sin sobrescribirlas. No se inserta ninguna frase sin aportación explícita de información. Los valores se conservan literalmente, salvo espacios exteriores. Límite 3.000 caracteres para el dato y límite global del apartado.
+- Tres estructuras: narrativo, registro descriptivo, esquemático. Los 12 ámbitos: aprendizaje 12, curricular 12, comunicación 10, autonomía 10, contexto 12, familia 10, orientación 12, medidas 12, seguimiento 12, coordinación 10, institucional 12 y registro 12.
+- No hay acceso a red, IA externa, importación de bibliotecas remotas, diagnósticos ni decisiones automáticas. Los temas están restringidos por apartado. Las plantillas no acreditan hechos ni eficacia de medidas. El profesional debe aportar y verificar contenido pertinente; usar solo datos ficticios.
+- Los fragmentos aceptados se consideran notas aportadas por el profesional en la trazabilidad existente. Todavía no se persiste el identificador de la estructura individual ni se habilita edición/importación de bibliotecas. El esquema 15 no cambia. Conserva los controles de revisión y exportación de la 0.30.
+- Nueve nuevas pruebas programadas y una comprobación gráfica adicional; 249 pruebas y 18 flujos previstos, pendientes de ejecución verificada. Código 0.31 publicado; no confundir con instalador 0.30. Se mantienen pendientes revisión de seguridad, validación de Windows cliente, aprobación institucional y firma digital.
