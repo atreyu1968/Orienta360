@@ -1,5 +1,5 @@
 ; Instalador de demostración. Nunca incluir bases de datos.
-#define MyAppVersion "0.32.0"
+#define MyAppVersion "0.33.0"
 [Setup]
 AppId={{B06C1E55-B72B-4A9A-82D1-393D4C0B9DF1}
 AppName=Orienta360 DEMO
@@ -14,7 +14,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 OutputDir=..\release
-OutputBaseFilename=Orienta360-0.32-DEMO-x64-Setup
+OutputBaseFilename=Orienta360-0.33-DEMO-x64-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
