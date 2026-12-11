@@ -123,6 +123,8 @@ def run():
     with TemporaryDirectory(prefix="orienta-ui-") as tmp, patch.dict(os.environ,{"LOCALAPPDATA":tmp}):
         from auditoria_laboratorio import run as lab_test
         lab_result=lab_test()
+        from auditoria_primera_configuracion import run as setup_test
+        setup_result=setup_test(Path(tmp)/"primer-arranque"/"orienta-demo.db")
         path=Path(tmp)/"ui.db"
         with exclusive(path):
             create(path,secret)
@@ -142,7 +144,7 @@ def run():
                 try: results[-1]["flujos"].append(exercise_idle(db,s))
                 finally: logout(db,s)
             finally: db.close()
-    return {"ok":True,"laboratorio":lab_result,"profiles":results,"scope":"Montaje, navegación y operaciones seleccionadas de actuación, informes, importación, asistencia, orientación, protocolos, tutoría, coordinación, evaluación psicopedagógica auxiliar, competencias y NEAE; solo datos sintéticos."}
+    return {"ok":True,"laboratorio":lab_result,"primera_configuracion":setup_result,"profiles":results,"scope":"Montaje, navegación y operaciones seleccionadas de actuación, informes, importación, asistencia, orientación, protocolos, tutoría, coordinación, evaluación psicopedagógica auxiliar, competencias y NEAE; solo datos sintéticos."}
 if __name__=="__main__":
     try:
         result=run()
