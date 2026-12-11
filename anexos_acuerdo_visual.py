@@ -1,5 +1,5 @@
 """Piloto visual 3A/3C, únicamente para datos sintéticos.
-No habilitar en el escritorio hasta cotejar resultados y fijar hash de cada original.
+Habilitado solo para las huellas cotejadas y copias ficticias revisadas.
 """
 from io import BytesIO
 from hashlib import sha256
@@ -20,8 +20,12 @@ MODELS={
  "alumno":(248,403,446),"nivel":(236,418,62),"centro2":(367,418,227),"lugar":(358,705,156)},
  "choices":{"Primer año":(678,534),"Segundo año":(785,534)}}
 }
-# Fail closed: no huellas aprobadas hasta revisar los ejemplos producidos.
-APPROVED={}
+# Huellas de los originales de la ejecución 48746757607; tres ejemplos inspeccionados.
+# No acredita validez administrativa; mantener revisión visual por cada exportación.
+APPROVED={
+ "DIV-3A":"3a39cd80257872b403c14789fa8ee19718a42b84d43677a95b855a9b3bed4fc1",
+ "DIV-3C":"c4b38e355ade1fe446e2dfb2975993b6542be173d8b682a4c382a2451bf88a32"
+}
 def load_original(root,code):
     if code not in MODELS or code not in APPROVED:
         raise ValueError("Original pendiente de cotejo visual y aprobación de huella.")
