@@ -1,0 +1,68 @@
+"""Migración desde el esquema inicial real, únicamente PostgreSQL desechable."""
+import os
+import unittest
+import uuid
+from pathlib import Path
+import psycopg
+from auth import password_digest,login
+from operations import read_report,update_report,Conflict
+from enrollment_academic import create_group,assign_group
+from user_admin import set_access
+
+@unittest.skipUnless(os.environ.get("ORIENTA_TEST_DSN"),"Sin PostgreSQL desechable")
+class MigrationTests(unittest.TestCase):
+    def test_preservation_and_rollback(self):
+        from psycopg import sql
+        from psycopg.conninfo import make_conninfo
+        dsn=os.environ["ORIENTA_TEST_DSN"]
+        folder=Path(__file__).with_name("migrations")
+        migration=(folder/"001_academic.sql").read_text(encoding="utf-8")
+        role="orienta_demo_0123456789abcdef"
+        password="synthetic_migration_test_only"
+        with psycopg.connect(dsn,autocommit=True) as db:
+            db.execute((folder/"fixtures"/"000_initial.sql").read_text(encoding="utf-8"))
+            uid=db.execute("INSERT INTO orienta.usuarios(login,rol,digest) VALUES ('orientador.demo','orientador',%s) RETURNING id",(password_digest(password),)).fetchone()[0]
+            terminal=uuid.uuid4()
+            db.execute("INSERT INTO orienta.terminales VALUES (%s,'DEMO',true)",(terminal,))
+            sid=db.execute("INSERT INTO orienta.alumnado(cial,nombre,apellidos) VALUES ('Z00Z00001A','FICTICIO','PRUEBA') RETURNING id").fetchone()[0]
+            course=db.execute("INSERT INTO orienta.cursos_academicos(inicio,estado) VALUES (2026,'activo') RETURNING id").fetchone()[0]
+            report=db.execute("INSERT INTO orienta.informes(alumno_id,curso_id,autor_id,titulo,contenido) VALUES (%s,%s,%s,'DEMO','{}') RETURNING id",(sid,course,uid)).fetchone()[0]
+            db.execute("INSERT INTO orienta.acceso_expediente VALUES (%s,%s,true)",(uid,sid))
+            token=login(db,"orientador.demo",password,terminal)
+            read_report(db,token,terminal,report)
+            tables=("usuarios","terminales","sesiones","cursos_academicos","alumnado","acceso_expediente","informes")
+            def snapshot():
+                return {t:db.execute(sql.SQL("SELECT * FROM orienta.{}").format(sql.Identifier(t))).fetchall() for t in tables}
+            before=snapshot()
+            audit=db.execute("SELECT id,fecha,usuario_id,terminal_id,accion,informe_id FROM orienta.auditoria ORDER BY id").fetchall()
+            # Sin rol técnico: el error se produce después de crear tablas,
+            # y debe revertir toda la migración.
+            with self.assertRaises(psycopg.Error):
+                db.execute(migration)
+            db.execute("ROLLBACK")
+            self.assertIsNone(db.execute("SELECT to_regclass('orienta.grupos')").fetchone()[0])
+            self.assertEqual(snapshot(),before)
+            db.execute(sql.SQL("CREATE ROLE {} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD {}").format(sql.Identifier(role),sql.Literal(password)))
+            db.execute(sql.SQL("GRANT USAGE ON SCHEMA orienta TO {}").format(sql.Identifier(role)))
+            db.execute(sql.SQL("GRANT SELECT ON ALL TABLES IN SCHEMA orienta TO {}").format(sql.Identifier(role)))
+            for table,column in (("usuarios","id"),("terminales","id"),("acceso_expediente","usuario_id")):
+                db.execute(sql.SQL("GRANT UPDATE ({}) ON orienta.{} TO {}").format(sql.Identifier(column),sql.Identifier(table),sql.Identifier(role)))
+            db.execute(sql.SQL("GRANT INSERT, UPDATE ON orienta.sesiones TO {}").format(sql.Identifier(role)))
+            db.execute(sql.SQL("GRANT UPDATE ON orienta.informes TO {}").format(sql.Identifier(role)))
+            db.execute(sql.SQL("GRANT INSERT ON orienta.auditoria TO {}").format(sql.Identifier(role)))
+            db.execute(sql.SQL("GRANT USAGE ON SEQUENCE orienta.auditoria_id_seq TO {}").format(sql.Identifier(role)))
+            db.execute(migration)
+            self.assertEqual(snapshot(),before)
+            self.assertEqual(db.execute("SELECT id,fecha,usuario_id,terminal_id,accion,informe_id FROM orienta.auditoria ORDER BY id").fetchall(),audit)
+            group=create_group(db,course,"ESO","1","1A")
+            self.assertTrue(assign_group(db,sid,course,group))
+            set_access(db,uid,sid,"edicion")
+            with self.assertRaises(psycopg.Error):
+                db.execute(migration)
+            db.execute("ROLLBACK")
+            self.assertEqual(db.execute("SELECT count(*) FROM orienta.matriculas").fetchone()[0],1)
+            with psycopg.connect(make_conninfo(dsn,user=role,password=password),autocommit=True) as service:
+                self.assertEqual(read_report(service,token,terminal,report)[0],report)
+                self.assertEqual(update_report(service,token,terminal,report,1,{"demo":"A"}),2)
+                with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                    service.execute("UPDATE orienta.cursos_academicos SET estado='cerrado'")
