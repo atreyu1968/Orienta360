@@ -4,6 +4,8 @@ no se exporta ni se almacena la contraseña del orientador.
 """
 import json
 import os
+import sys
+import tempfile
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
@@ -15,8 +17,8 @@ from enrollment import create_request, fingerprint
 from enrollment_exchange import export_request, import_response
 from client import Client
 
-def private_root():
-    root=Path(os.environ["LOCALAPPDATA"])/"Orienta360-Terminal-DEMO"
+def private_root(root=None):
+    root=Path(root) if root is not None else Path(os.environ["LOCALAPPDATA"])/"Orienta360-Terminal-DEMO"
     token=win32security.OpenProcessToken(win32api.GetCurrentProcess(),win32con.TOKEN_QUERY)
     user=win32security.GetTokenInformation(token,win32security.TokenUser)[0]
     token.Close()
@@ -123,4 +125,13 @@ def main():
     return 0
 
 if __name__=="__main__":
+    if sys.argv[1:]==["--self-test"]:
+        with tempfile.TemporaryDirectory(dir=os.environ["LOCALAPPDATA"]) as tmp:
+            root=Path(tmp)/"test-terminal"
+            dest=private_root(root)
+            uid,digest=create_request(dest)
+            assert private_root(root)==dest
+            assert fingerprint((dest/"terminal.csr").read_bytes())==digest
+            assert (dest/"terminal.id").read_text()==str(uid)
+        raise SystemExit(0)
     raise SystemExit(main())
