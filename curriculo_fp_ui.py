@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import ttk,messagebox
 from curriculo_fp import modules
 import webbrowser
-def mount(tabs):
+def mount(tabs,allow_network=True):
     frame=ttk.Frame(tabs,padding=10)
     tabs.add(frame,text="Currículo FP")
     ttk.Label(frame,text="Catálogo inicial: referencias estatales y resúmenes; validar currículo de Canarias.",wraplength=730).pack(anchor="w")
@@ -26,9 +26,10 @@ def mount(tabs):
             body.insert("1.0","\n".join(lines))
         body.configure(state="disabled")
     def open_source():
+        if not allow_network:return
         m=names.get(selected.get())
         if m and messagebox.askyesno("Fuente pública","¿Abrir el BOE en el navegador? No se envían datos del expediente.",parent=frame):
             webbrowser.open(m["fuente"])
-    ttk.Button(frame,text="Consultar texto normativo",command=open_source).pack(anchor="w",pady=6)
+    ttk.Button(frame,text="Consultar texto normativo",command=open_source,state="normal" if allow_network else "disabled").pack(anchor="w",pady=6)
     selected.trace_add("write",refresh)
     refresh()
