@@ -26,7 +26,9 @@ def reviewed_annex(root,report_page,db,aid,code,day,previous=None,competency=Non
     form(root,"Ficha auxiliar NO OFICIAL",values)
     editor=window(root,"Informe interno de demostración")
     for i,w in enumerate(w for w in walk(editor) if isinstance(w,tk.Text)):
-        put(w,"FICTICIO TUTOR" if code=="AUX-DIV-3B" else f"Texto educativo ficticio {i+1}")
+        if code in ("AUX-DIV-3A","AUX-DIV-3C"):
+            put(w,("FICTICIO DIRECCION","FICTICIO REPRESENTANTE","DEMO-001","DEMO-DOMICILIO","DEMO-MUNICIPIO")[i])
+        else:put(w,"FICTICIO TUTOR" if code=="AUX-DIV-3B" else f"Texto educativo ficticio {i+1}")
     for w in walk(editor):
         if isinstance(w,ttk.Combobox) and not w.get():
             put(w,w.cget("values")[0])
@@ -74,6 +76,29 @@ def exercise_support(root,tabs,db):
         if pdc["contenido"]["valoracion_origen"]["id"]!=cid or any(pdc["contenido"]["campos"][k]!="AD" for k in COMPETENCIAS):
             raise AssertionError("Valoración de competencias no recuperada.")
         results.append("Valoración ESO reutilizada en ficha auxiliar PDC")
+        # Plantillas sintéticas: se comprueba la interfaz, no las coordenadas del original.
+        from test_anexos_acuerdo_visual import fixture
+        from hashlib import sha256
+        from exportacion_segura import export_root,default_name
+        for annex in ("DIV-3A","DIV-3C"):
+            rid,_=reviewed_annex(root,reports,db,aid,"AUX-"+annex,"2026-10-25")
+            select_row(reports,rid)
+            data=fixture(annex);digest=sha256(data).hexdigest()
+            with patch("anexos_acuerdo_visual.load_original",return_value=(data,digest)),patch.dict("anexos_acuerdo_visual.APPROVED",{annex:digest}):
+                press(reports,"Prueba visual anexos 3A / 3B / 3C (PDF)")
+            root.update()
+            preview=window(root,"Anexo "+annex.removeprefix("DIV-")+" · Prueba visual ficticia · NO OFICIAL")
+            save=only((w for w in walk(preview) if isinstance(w,ttk.Button) and w.cget("text")=="Guardar prueba PDF"),"Guardar prueba")
+            if not save.instate(("disabled",)):raise AssertionError("Exportación visual sin confirmación.")
+            check=only((w for w in walk(preview) if isinstance(w,ttk.Checkbutton)),"Confirmación visual")
+            check.invoke()
+            root.update()
+            path=export_root()/default_name("pdf")
+            with patch.object(filedialog,"asksaveasfilename",return_value=str(path)):
+                press(preview,"Guardar prueba PDF")
+            if not path.read_bytes().startswith(b"%PDF-"):raise AssertionError("PDF no generado.")
+            press(preview,"Cerrar")
+            results.append("Acuerdo "+annex+": ficha revisada, previsualización y exportación confirmada (plantilla sintética)")
         mf=page(et,"Medidas educativas")
         press(mf,"Nueva propuesta")
         form(root,"Nueva propuesta ficticia",{"Fecha":"2026-10-26","Tipo":"Apoyo educativo","Barreras observadas":"Barrera ficticia",
