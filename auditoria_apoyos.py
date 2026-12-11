@@ -28,6 +28,8 @@ def reviewed_annex(root,report_page,db,aid,code,day,previous=None,competency=Non
     for i,w in enumerate(w for w in walk(editor) if isinstance(w,tk.Text)):
         if code in ("AUX-DIV-3A","AUX-DIV-3C"):
             put(w,("FICTICIO DIRECCION","FICTICIO REPRESENTANTE","DEMO-001","DEMO-DOMICILIO","DEMO-MUNICIPIO")[i])
+        elif code=="AUX-EOEP-VIII":
+            put(w,("FICTICIO REPRESENTANTE UNO","DEMO-001","","","DEMO-MUNICIPIO")[i])
         else:put(w,"FICTICIO TUTOR" if code=="AUX-DIV-3B" else f"Texto educativo ficticio {i+1}")
     for w in walk(editor):
         if isinstance(w,ttk.Combobox) and not w.get():
@@ -85,7 +87,7 @@ def exercise_support(root,tabs,db):
             select_row(reports,rid)
             data=fixture(annex);digest=sha256(data).hexdigest()
             with patch("anexos_acuerdo_visual.load_original",return_value=(data,digest)),patch.dict("anexos_acuerdo_visual.APPROVED",{annex:digest}):
-                press(reports,"Prueba visual anexos 3A / 3B / 3C (PDF)")
+                press(reports,"Prueba visual anexos 3A / 3B / 3C / VIII (PDF)")
             root.update()
             preview=window(root,"Anexo "+annex.removeprefix("DIV-")+" · Prueba visual ficticia · NO OFICIAL")
             save=only((w for w in walk(preview) if isinstance(w,ttk.Button) and w.cget("text")=="Guardar prueba PDF"),"Guardar prueba")
@@ -99,6 +101,24 @@ def exercise_support(root,tabs,db):
             if not path.read_bytes().startswith(b"%PDF-"):raise AssertionError("PDF no generado.")
             press(preview,"Cerrar")
             results.append("Acuerdo "+annex+": ficha revisada, previsualización y exportación confirmada (plantilla sintética)")
+        from test_consentimiento_visual import fixture as consent_fixture
+        rid,_=reviewed_annex(root,reports,db,aid,"AUX-EOEP-VIII","2026-10-25")
+        select_row(reports,rid)
+        data=consent_fixture();digest=sha256(data).hexdigest()
+        with patch("consentimiento_visual.load_original",return_value=(data,digest)),patch("consentimiento_visual.SOURCE_SHA",digest):
+            press(reports,"Prueba visual anexos 3A / 3B / 3C / VIII (PDF)")
+        root.update()
+        preview=window(root,"Anexo VIII · Prueba visual ficticia · NO OFICIAL")
+        save=only((w for w in walk(preview) if isinstance(w,ttk.Button) and w.cget("text")=="Guardar prueba PDF"),"Guardar prueba")
+        if not save.instate(("disabled",)):raise AssertionError("Consentimiento exportable sin confirmación.")
+        only((w for w in walk(preview) if isinstance(w,ttk.Checkbutton)),"Confirmación visual").invoke()
+        root.update()
+        path=export_root()/default_name("pdf")
+        with patch.object(filedialog,"asksaveasfilename",return_value=str(path)):
+            press(preview,"Guardar prueba PDF")
+        if not path.read_bytes().startswith(b"%PDF-"):raise AssertionError("Consentimiento PDF no generado.")
+        press(preview,"Cerrar")
+        results.append("Consentimiento VIII: ficha revisada y exportación visual confirmada (plantilla sintética)")
         mf=page(et,"Medidas educativas")
         press(mf,"Nueva propuesta")
         form(root,"Nueva propuesta ficticia",{"Fecha":"2026-10-26","Tipo":"Apoyo educativo","Barreras observadas":"Barrera ficticia",
