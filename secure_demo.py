@@ -2,6 +2,7 @@
 import os
 import shutil
 import tempfile
+import uuid
 from pathlib import Path
 from contextlib import contextmanager
 from vault_demo import connect
@@ -144,6 +145,38 @@ def migrate(db):
         db.execute("INSERT INTO audit_demo(evento) VALUES ('MIGRACION_V15')")
         validate(db)
 
+def backup_before_migration(path,password,previous):
+    """Conservar una copia cifrada verificada antes de modificar el esquema."""
+    ensure_quiet(path)
+    folder=path.parent/"copias-migracion"
+    folder.mkdir(exist_ok=True)
+    dest=folder/f"pre-v{previous}-{uuid.uuid4().hex}.db"
+    try:
+        with dest.open("xb") as out,path.open("rb") as src:
+            shutil.copyfileobj(src,out)
+            out.flush()
+            os.fsync(out.fileno())
+        check=open_checked(dest,password,upgrade=False)
+        try:
+            if check.execute("SELECT version FROM demo_meta").fetchone()[0]!=previous:
+                raise ValueError("Version de copia inesperada")
+        finally:
+            check.close()
+        ensure_quiet(dest)
+    except Exception:
+        dest.unlink(missing_ok=True)
+        raise
+    return dest
+
+def open_migration_after_backup(path,password):
+    db=open_checked(path,password,upgrade=False)
+    try:
+        migrate(db)
+        return db
+    except Exception:
+        db.close()
+        raise
+
 def open_checked(path,password,upgrade=True):
     if not Path(path).is_file():
         raise FileNotFoundError("No existe el almacén.")
@@ -154,6 +187,13 @@ def open_checked(path,password,upgrade=True):
         db.execute("PRAGMA journal_mode=DELETE")
         db.execute("PRAGMA synchronous=FULL")
         if upgrade:
+            validate(db,allow_legacy=True)
+            previous=db.execute("SELECT version FROM demo_meta").fetchone()[0]
+            if previous != VERSION:
+                # El llamador debe mantener el bloqueo exclusivo durante toda la apertura.
+                db.close()
+                backup_before_migration(Path(path),password,previous)
+                return open_migration_after_backup(path,password)
             migrate(db)
         else:
             validate(db,allow_legacy=True)
