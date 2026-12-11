@@ -13,6 +13,13 @@ try {
     $exe=Join-Path $project 'dist\Orienta360Server\Orienta360Server.exe'
     if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Ejecutable no generado' }
     Get-FileHash -LiteralPath $exe -Algorithm SHA256
+    python -m PyInstaller --noconfirm --clean --onedir --name Orienta360Setup --collect-all psycopg_binary --add-data 'schema.sql;.' windows_setup.py
+    if ($LASTEXITCODE -ne 0) { throw 'Compilacion de herramienta de instalacion fallida' }
+    $helper=Join-Path $project 'dist\Orienta360Setup\Orienta360Setup.exe'
+    if (-not (Test-Path -LiteralPath $helper -PathType Leaf)) { throw 'Herramienta no generada' }
+    & $helper self-test
+    if ($LASTEXITCODE -ne 0) { throw 'Autoprueba del ejecutable fallida' }
+    Get-FileHash -LiteralPath $helper -Algorithm SHA256
 } finally {
     Pop-Location
 }
