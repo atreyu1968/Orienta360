@@ -119,6 +119,44 @@ def exercise_support(root,tabs,db):
         if not path.read_bytes().startswith(b"%PDF-"):raise AssertionError("Consentimiento PDF no generado.")
         press(preview,"Cerrar")
         results.append("Consentimiento VIII: ficha revisada y exportación visual confirmada (plantilla sintética)")
+        # Matriz IX: conservar elecciones explícitas y comprobar la reapertura.
+        for code in ("AUX-REF-ESO","AUX-REF-PDC"):
+            press(reports,"Anexo auxiliar")
+            form(root,"Ficha auxiliar NO OFICIAL",{"Anexo de referencia":lambda w:next(v for v in w.cget("values") if v.startswith(code+" | ")),"Fecha":"2026-10-25"})
+            editor=window(root,"Informe interno de demostración")
+            for i,w in enumerate(w for w in walk(editor) if isinstance(w,tk.Text)):
+                put(w,"FICTICIO DIRECCION" if i==3 else "Nota ficticia de valoración")
+            for w in walk(editor):
+                if isinstance(w,ttk.Combobox) and not w.get():put(w,w.cget("values")[0])
+            press(editor,"Matriz de referentes IX")
+            matrix=window(root,"Matriz IX · Materias y ámbitos · DEMO")
+            combos=[w for w in walk(matrix) if isinstance(w,ttk.Combobox)]
+            if len(combos)!=(23 if code=="AUX-REF-ESO" else 10):raise AssertionError("Matriz incompleta.")
+            put(combos[0],combos[0].cget("values")[1])
+            press(matrix,"Aplicar selecciones")
+            press(editor,"Guardar borrador")
+            rid=db.execute("SELECT max(id) FROM informes_demo WHERE alumno_id=? AND codigo=?",(aid,code)).fetchone()[0]
+            m=get_report(db,aid,rid)["contenido"]["matriz_ix"]
+            if len(m["materias"])!=1:raise AssertionError("Matriz no persistida.")
+            select_row(reports,rid)
+            press(reports,"Abrir / editar")
+            editor=window(root,"Informe interno de demostración")
+            press(editor,"Matriz de referentes IX")
+            matrix=window(root,"Matriz IX · Materias y ámbitos · DEMO")
+            combos=[w for w in walk(matrix) if isinstance(w,ttk.Combobox)]
+            if combos[0].get()!=m["materias"][0]["nivel"]:raise AssertionError("Matriz no recuperada.")
+            press(matrix,"Cerrar / cancelar")
+            press(editor,"Guardar y revisar")
+            if get_report(db,aid,rid)["estado"]!="revisado":raise AssertionError("No se revisó matriz.")
+            select_row(reports,rid)
+            press(reports,"Abrir / editar")
+            editor=window(root,"Informe interno de demostración")
+            press(editor,"Matriz de referentes IX")
+            matrix=window(root,"Matriz IX · Materias y ámbitos · DEMO")
+            if any(not w.instate(("disabled",)) for w in walk(matrix) if isinstance(w,ttk.Combobox)):raise AssertionError("Matriz revisada editable.")
+            press(matrix,"Cerrar / cancelar")
+            press(editor,"Cerrar")
+            results.append("Matriz "+code+": selección, guardado, reapertura y bloqueo tras revisión")
         mf=page(et,"Medidas educativas")
         press(mf,"Nueva propuesta")
         form(root,"Nueva propuesta ficticia",{"Fecha":"2026-10-26","Tipo":"Apoyo educativo","Barreras observadas":"Barrera ficticia",
