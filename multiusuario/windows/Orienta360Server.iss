@@ -39,6 +39,13 @@ Source: "register-server.ps1"; DestDir: "{app}\windows"
 Source: "install-server-demo.ps1"; DestDir: "{app}\windows"
 Source: "..\installer-input\postgresql.zip"; DestDir: "{app}\packages"
 [Code]
+var ProvisionSucceeded: Boolean;
+
+function GetCustomSetupExitCode: Integer;
+begin
+  if ProvisionSucceeded then Result := 0 else Result := 12;
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
@@ -61,5 +68,8 @@ begin
       RaiseException('No se pudo iniciar la preparación del servidor DEMO.');
     if ResultCode <> 0 then
       RaiseException('Preparación no completada. Conservar directorios y servicios para diagnóstico.');
+    if not FileExists(ExpandConstant('{commonappdata}\Orienta360-Server-DEMO\install-complete.txt')) then
+      RaiseException('Falta confirmación de instalación completa.');
+    ProvisionSucceeded := True;
   end;
 end;
