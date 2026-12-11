@@ -67,6 +67,11 @@ def restricted(db,session):
         ACTIVE.pop(id(db),None)
         db.set_authorizer(None)
         prepare(db)
+def revoke_desktop(db):
+    """Denegar SQL antes de destruir ventanas; restricted restaura el motor al salir."""
+    if id(db) not in ACTIVE:raise PermissionError("No hay sesión de escritorio.")
+    db.set_authorizer(lambda *_:sqlite3.SQLITE_DENY)
+
 def record(db,event,resource,record_id=None,fmt=None):
     session=ACTIVE.get(id(db))
     if session is None: # modo temporal independiente
