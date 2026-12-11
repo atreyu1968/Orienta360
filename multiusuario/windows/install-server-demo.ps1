@@ -28,17 +28,23 @@ $helper=Join-Path $project 'dist\Orienta360Setup\Orienta360Setup.exe'
 if (-not (Test-Path -LiteralPath $helper -PathType Leaf)) { throw 'Falta herramienta de instalacion compilada' }
 & $helper self-test
 if ($LASTEXITCODE -ne 0) { throw 'Autoprueba de instalacion fallida' }
+$statusPath=Join-Path $project 'install-status.txt'
+function Set-Phase([string]$Name) {
+    $script:phase=$Name
+    [IO.File]::AppendAllText($statusPath,"PHASE=$Name`r`n",[Text.UTF8Encoding]::new($false))
+}
 $phase='directorios'
 try {
+    Set-Phase 'directorios'
     & (Join-Path $PSScriptRoot 'prepare-directories.ps1')
-    $phase='binarios PostgreSQL'
+    Set-Phase 'binarios PostgreSQL'
     & (Join-Path $PSScriptRoot 'deploy-postgresql.ps1') -Package $package -ExpectedSha256 $PostgresSha256
-    $phase='instancia PostgreSQL'
+    Set-Phase 'instancia PostgreSQL'
     & (Join-Path $PSScriptRoot 'init-postgresql.ps1')
-    $phase='base Orienta360'
+    Set-Phase 'base Orienta360'
     & $helper initialize
     if ($LASTEXITCODE -ne 0) { throw 'Inicialización Orienta360 fallida' }
-    $phase='archivos de servicio'
+    Set-Phase 'archivos de servicio'
     & (Join-Path $PSScriptRoot 'prepare-runtime.ps1')
     $program=Join-Path $root 'Server'
     if (Test-Path -LiteralPath $program) { throw 'Directorio de programa existente' }
@@ -47,12 +53,15 @@ try {
     Get-ChildItem -LiteralPath $built -Force | ForEach-Object {
         Copy-Item -LiteralPath $_.FullName -Destination $program -Recurse
     }
-    $phase='registro servicio central'
+    Set-Phase 'registro servicio central'
     & (Join-Path $PSScriptRoot 'register-server.ps1')
-    $phase='prueba autenticada'
+    Set-Phase 'prueba autenticada'
     & $helper smoke
     if ($LASTEXITCODE -ne 0) { throw 'Prueba autenticada fallida' }
+    Set-Phase 'completed'
+    [IO.File]::WriteAllText((Join-Path $root 'install-complete.txt'),'ORIENTA360-DEMO-OK',[Text.UTF8Encoding]::new($false))
     Write-Output 'Instalación experimental local completada.'
+    exit 0
 } catch {
     # No borrar datos ni regenerar credenciales ante un fallo.
     # Deshabilitar el arranque automático del servicio central fallido.
@@ -61,5 +70,10 @@ try {
         Stop-Service -Name $s.Name -ErrorAction SilentlyContinue
         Set-Service -Name $s.Name -StartupType Manual -ErrorAction SilentlyContinue
     }
-    throw "Instalación no completada en fase: $phase. Conservar directorios para diagnóstico."
+    # Registrar únicamente datos técnicos no sensibles; nunca excepciones completas.
+    $failure=$_.Exception.GetType().Name
+    $line=$_.InvocationInfo.ScriptLineNumber
+    [IO.File]::AppendAllText($statusPath,"FAILED=$phase;TYPE=$failure;LINE=$line`r`n",[Text.UTF8Encoding]::new($false))
+    Write-Error "Instalación no completada en fase: $phase. Conservar directorios para diagnóstico." -ErrorAction Continue
+    exit 1
 }
