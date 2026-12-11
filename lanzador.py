@@ -129,7 +129,7 @@ def run_action(root,action,path):
 
 def main():
     root=tk.Tk()
-    root.title("Orienta360 0.36 · Acceso local")
+    root.title("Orienta360 0.36.1 · Acceso local")
     root.geometry("660x520")
     root.minsize(570,350)
     frame=ttk.Frame(root,padding=20)
