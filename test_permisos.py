@@ -2,7 +2,7 @@ import unittest
 import sqlite3
 from academic_demo import open_demo
 from autenticacion import bootstrap,authenticate,add_user,logout
-from permisos import install,prepare,install_triggers,restricted,record,audit_rows
+from permisos import install,prepare,install_triggers,restricted,record,audit_rows,revoke_desktop
 from configuracion import save_centre,centre
 from expediente import new_action
 from informes import fields,new_report,update
@@ -71,6 +71,14 @@ class PermissionsTests(unittest.TestCase):
                     self.db.execute("UPDATE alumnado SET nombre='FICTICIO DOS' WHERE id=1")
                     raise ValueError("Prueba de rollback")
         self.assertEqual(self.db.execute("SELECT count(*) FROM accesos_demo WHERE recurso='alumnado'").fetchone()[0],0)
+    def test_revocation_denies_previously_executed_sql(self):
+        with restricted(self.db,self.orient()):
+            sql="SELECT count(*) FROM alumnado"
+            self.assertEqual(self.db.execute(sql).fetchone()[0],1)
+            revoke_desktop(self.db)
+            for statement in (sql,"UPDATE alumnado SET nombre='FICTICIO DOS' WHERE id=1"):
+                with self.assertRaises(sqlite3.DatabaseError):self.db.execute(statement).fetchall()
+        self.assertEqual(self.db.execute(sql).fetchone()[0],1)
     def test_guard_invalid_session(self):
         s=self.orient()
         logout(self.db,s)
