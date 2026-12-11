@@ -58,6 +58,11 @@ try {
     Set-Phase 'prueba autenticada'
     & $helper smoke
     if ($LASTEXITCODE -ne 0) { throw 'Prueba autenticada fallida' }
+    Set-Phase 'copia inicial verificada'
+    & $helper backup
+    if ($LASTEXITCODE -ne 0) { throw 'Copia inicial no verificada' }
+    Set-Phase 'programacion de copias'
+    & (Join-Path $PSScriptRoot 'register-backup.ps1')
     Set-Phase 'completed'
     [IO.File]::WriteAllText((Join-Path $root 'install-complete.txt'),'ORIENTA360-DEMO-OK',[Text.UTF8Encoding]::new($false))
     Write-Output 'Instalación experimental local completada.'
