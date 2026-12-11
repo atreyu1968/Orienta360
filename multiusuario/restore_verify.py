@@ -1,33 +1,44 @@
-"""Restauración de prueba aislada. Nunca sustituye la base activa."""
+"""Revalidar exclusivamente copias locales generadas por Orienta360 DEMO."""
 import hashlib
+import hmac
 import json
 import os
+import re
 from pathlib import Path
 import tempfile
-import uuid
-import psycopg
-from psycopg import sql
-from backup_windows import _execute, MAX_BYTES
+from backup_windows import _restore_check,MAX_BYTES
 from windows_bootstrap import dpapi
 from pki import write_new
 
-def verify_backup(root, filename):
-    if os.name != "nt":
-        raise RuntimeError("Requiere Windows")
-    root=Path(root)
-    folder=root/"Backups"
-    path=folder/filename
-    if Path(filename).name != filename or not filename.endswith(".dump.dpapi"):
+NAME=re.compile(r"orienta-[0-9]{8}T[0-9]{12}Z\.dump\.dpapi")
+
+def read_manifest(root,filename):
+    if not isinstance(filename,str) or not NAME.fullmatch(filename):
         raise ValueError("Nombre de copia incorrecto")
+    folder=Path(root)/"Backups"
+    path=folder/filename
     metadata=folder/(filename.removesuffix(".dump.dpapi")+".json")
     for p in (folder,path,metadata):
         if p.lstat().st_file_attributes & 0x400:
             raise PermissionError("Ruta redirigida")
-    if path.stat().st_size>MAX_BYTES+1048576 or metadata.stat().st_size>8192:
-        raise ValueError("Copia demasiado grande")
+    if not path.is_file() or not metadata.is_file() or not 0<path.stat().st_size<=MAX_BYTES+1048576 or metadata.stat().st_size>8192:
+        raise ValueError("Archivo no válido")
     manifest=json.loads(metadata.read_text(encoding="utf-8"))
+    if manifest["format"]!="orienta-demo-dpapi-v1" or manifest["bytes"]!=path.stat().st_size:
+        raise ValueError("Metadatos incompatibles")
+    if not re.fullmatch(r"[a-f0-9]{64}",manifest["sha256"]):
+        raise ValueError("Huella incorrecta")
+    if manifest["utc"]!=filename.removeprefix("orienta-").removesuffix(".dump.dpapi"):
+        raise ValueError("Fecha inconsistente")
+    return path,manifest
+
+def verify_backup(root,filename):
+    if os.name!="nt":
+        raise RuntimeError("Requiere Windows")
+    root=Path(root)
+    path,manifest=read_manifest(root,filename)
     encrypted=path.read_bytes()
-    if manifest["format"]!="orienta-demo-dpapi-v1" or manifest["sha256"]!=hashlib.sha256(encrypted).hexdigest() or manifest["bytes"]!=len(encrypted):
+    if not hmac.compare_digest(manifest["sha256"],hashlib.sha256(encrypted).hexdigest()):
         raise ValueError("Integridad incorrecta")
     data=dpapi(encrypted,True)
     if not 0<len(data)<=MAX_BYTES:
@@ -35,21 +46,27 @@ def verify_backup(root, filename):
     password=dpapi((root/"Configuration"/"postgres-owner.dpapi").read_bytes(),True).decode()
     env={k:v for k,v in os.environ.items() if not k.upper().startswith("PG")}
     env["PGPASSWORD"]=password
-    name="orienta_verify_"+uuid.uuid4().hex
-    params=dict(host="127.0.0.1",port=55432,user="orienta_owner",password=password,connect_timeout=5)
-    with psycopg.connect(**params,dbname="postgres",autocommit=True) as owner:
-        owner.execute(sql.SQL("CREATE DATABASE {} TEMPLATE template0").format(sql.Identifier(name)))
+    with tempfile.TemporaryDirectory(dir=path.parent,prefix=".restore-") as tmp:
+        dump=Path(tmp)/"verify.dump"
+        write_new(dump,data)
+        counts=_restore_check(root/"PostgreSQL"/"bin",dump,env)
+        recorded=manifest.get("restored_counts")
+        if recorded is not None and counts!=recorded:
+            raise RuntimeError("Recuentos distintos de los registrados")
+    return counts
+
+def list_backups(root):
+    folder=Path(root)/"Backups"
+    if folder.lstat().st_file_attributes & 0x400:
+        raise PermissionError("Ruta redirigida")
+    rows=[]
+    for p in sorted(folder.glob("orienta-*.dump.dpapi"),reverse=True):
+        if not NAME.fullmatch(p.name):
+            continue
         try:
-            with tempfile.TemporaryDirectory(dir=folder,prefix=".restore-") as tmp:
-                dump=Path(tmp)/"verify.dump"
-                write_new(dump,data)
-                _execute(root/"PostgreSQL"/"bin"/"pg_restore.exe",["--host=127.0.0.1","--port=55432","--username=orienta_owner","--no-password","--exit-on-error","--single-transaction","--no-owner","--no-privileges","--dbname="+name,str(dump)],env)
-                with psycopg.connect(**params,dbname=name,autocommit=True) as restored:
-                    counts={}
-                    for table in ("usuarios","terminales","alumnado","informes","acceso_expediente","auditoria"):
-                        counts[table]=restored.execute(sql.SQL("SELECT count(*) FROM orienta.{}").format(sql.Identifier(table))).fetchone()[0]
-                    if restored.execute("SELECT count(*) FROM orienta.alumnado WHERE cial !~ '^Z00Z[0-9]{5}[A-Z]$'").fetchone()[0]:
-                        raise ValueError("Datos fuera del ámbito DEMO")
-            return counts
-        finally:
-            owner.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name)))
+            _,manifest=read_manifest(root,p.name)
+            rows.append((p.name,manifest["utc"],manifest["bytes"],
+                "Registro de restauración" if manifest.get("verification")=="dpapi-roundtrip-and-temporary-db-restore" else "Sin restauración registrada"))
+        except (OSError,ValueError,TypeError,KeyError):
+            rows.append((p.name,"",0,"Metadatos incorrectos"))
+    return rows
