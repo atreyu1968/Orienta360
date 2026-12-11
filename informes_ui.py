@@ -3,6 +3,7 @@ import tkinter as tk
 from tkinter import ttk,messagebox,filedialog
 from datetime import date
 from pathlib import Path
+from exportacion_segura import export_root,default_name,destination,write_export
 from permisos import record
 from expediente import courses_for
 from academic_admin_ui import dialog
@@ -188,22 +189,24 @@ def mount(tabs,db,selected):
         if report["estado"]!="revisado":
             messagebox.showinfo("Exportar","Revise el informe antes de exportar.",parent=frame)
             return
-        if not messagebox.askyesno("Exportación en claro","El documento ficticio se guardará SIN CIFRAR fuera de la base. No utilice carpetas sincronizadas. ¿Continuar?",parent=frame):
+        if not messagebox.askyesno("Exportación en claro","El documento ficticio se guardará SIN CIFRAR fuera de la base. Solo se admite la carpeta local de exportaciones DEMO. No sincronice esta carpeta. ¿Continuar?",parent=frame):
             return
-        path=filedialog.asksaveasfilename(parent=frame,defaultextension="."+fmt,initialfile="DEMO-informe-"+str(report["id"])+"."+fmt,filetypes=[(fmt.upper(),"*."+fmt)])
+        try:
+            path=filedialog.asksaveasfilename(parent=frame,initialdir=str(export_root()),defaultextension="."+fmt,initialfile=default_name(fmt),filetypes=[(fmt.upper(),"*."+fmt)])
+        except (ValueError,OSError) as exc:
+            messagebox.showerror("Exportación","Carpeta local no disponible.",parent=frame)
+            return
         if not path:
             return
         try:
-            if Path(path).suffix.lower()!="."+fmt:
-                raise ValueError("Extensión incorrecta.")
+            destination(path,fmt)
             record(db,"EXPORTACION_INTENTO","informes_demo",pair[1],fmt)
             payload=render(report,fmt)
-            with Path(path).open("xb") as f:
-                f.write(payload)
+            write_export(path,fmt,payload)
             record(db,"EXPORTACION_COMPLETADA","informes_demo",pair[1],fmt)
             messagebox.showinfo("Exportación","Archivo ficticio generado.",parent=frame)
         except Exception as exc:
-            messagebox.showerror("Exportación",str(exc),parent=frame)
+            messagebox.showerror("Exportación","No se pudo exportar. Use la carpeta local DEMO y un nombre neutro nuevo.",parent=frame)
     def visual_annex():
         pair=current()
         if not pair:
@@ -257,19 +260,21 @@ def mount(tabs,db,selected):
                 return
             if not messagebox.askyesno("Exportación en claro","Guardar una prueba ficticia SIN CIFRAR y sin firma. ¿Continuar?",parent=win):
                 return
-            path=filedialog.asksaveasfilename(parent=win,defaultextension=".pdf",initialfile=f"DEMO-3B-{report['id']}.pdf",filetypes=[("PDF","*.pdf")])
+            try:
+                path=filedialog.asksaveasfilename(parent=win,initialdir=str(export_root()),defaultextension=".pdf",initialfile=default_name("pdf"),filetypes=[("PDF","*.pdf")])
+            except (ValueError,OSError):
+                messagebox.showerror("Exportación","Carpeta local no disponible.",parent=win)
+                return
             if not path:
                 return
             try:
-                if Path(path).suffix.lower()!=".pdf":
-                    raise ValueError("Extensión incorrecta.")
+                destination(path,"pdf")
                 record(db,"EXPORTACION_INTENTO","informes_demo",pair[1],"pdf")
-                with Path(path).open("xb") as f:
-                    f.write(payload)
+                write_export(path,"pdf",payload)
                 record(db,"EXPORTACION_COMPLETADA","informes_demo",pair[1],"pdf")
                 messagebox.showinfo("Exportación","Prueba visual guardada. No válida para tramitación.",parent=win)
             except Exception as exc:
-                messagebox.showerror("Exportación",str(exc),parent=win)
+                messagebox.showerror("Exportación","No se pudo exportar. Use la carpeta local DEMO y un nombre neutro nuevo.",parent=win)
         buttons=ttk.Frame(win,padding=6)
         buttons.pack(fill="x")
         save_btn=ttk.Button(buttons,text="Guardar prueba PDF",command=save_visual,state="disabled")
