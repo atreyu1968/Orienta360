@@ -24,7 +24,7 @@ def open_wizard(parent,read_values,widgets,insert,db=None,aid=None,report=None):
     win.bind("<Escape>",lambda e:close())
     frame=ttk.Frame(win,padding=10)
     frame.pack(fill="both",expand=True)
-    ttk.Label(frame,text="Prepare apartados vacíos; los textos existentes y las decisiones profesionales se conservan.",wraplength=900).pack(anchor="w",pady=4)
+    ttk.Label(frame,text="Prepare apartados vacíos. Pulse Preparar apartado antes de cambiar de campo; las notas sin preparar no se conservan. Los textos existentes no se sustituyen.",wraplength=900).pack(anchor="w",pady=4)
     split=ttk.Panedwindow(frame,orient="horizontal")
     split.pack(fill="both",expand=True)
     left=ttk.Frame(split,width=300)
@@ -150,6 +150,9 @@ def open_wizard(parent,read_values,widgets,insert,db=None,aid=None,report=None):
     def apply_all():
         try:
             # No aplicar resultados obsoletos ni cambios no previsualizados.
+            k=current["key"]
+            if k in plans and inputs()!=plans[k]:
+                raise ValueError("El apartado activo ha cambiado. Prepare de nuevo su vista previa.")
             result=build(original,editable,plans,db,aid,report)
             if result!=generated:
                 raise ValueError("Han cambiado las evidencias. Prepare de nuevo los apartados.")
