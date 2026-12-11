@@ -31,8 +31,8 @@ if (-not $ISCC) {
 }
 if (-not (Test-Path $ISCC)) { throw "Instale Inno Setup 6 desde su sitio oficial o indique -ISCC" }
 Invoke-Checked $ISCC @("installer\Orienta360.iss")
-$setup=Join-Path $PWD "release\Orienta360-0.32-DEMO-x64-Setup.exe"
+$setup=Join-Path $PWD "release\Orienta360-0.33-DEMO-x64-Setup.exe"
 if (-not (Test-Path $setup)) { throw "No se ha producido el instalador" }
 $hash=(Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
-"$hash  Orienta360-0.32-DEMO-x64-Setup.exe" | Set-Content -Encoding ascii (Join-Path $PWD "release\SHA256SUMS.txt")
+"$hash  Orienta360-0.33-DEMO-x64-Setup.exe" | Set-Content -Encoding ascii (Join-Path $PWD "release\SHA256SUMS.txt")
 Write-Host "Instalador DEMO sin firma. Pendiente prueba de instalacion en Windows 10 y 11."
