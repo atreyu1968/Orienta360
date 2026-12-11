@@ -137,6 +137,10 @@ def run():
                 s=authenticate(db,"orient-demo",orient)
                 try: results.append(exercise(db,s,ORIENTADOR))
                 finally: logout(db,s)
+                from auditoria_sesion import exercise_idle
+                s=authenticate(db,"orient-demo",orient)
+                try: results[-1]["flujos"].append(exercise_idle(db,s))
+                finally: logout(db,s)
             finally: db.close()
     return {"ok":True,"laboratorio":lab_result,"profiles":results,"scope":"Montaje, navegación y operaciones seleccionadas de actuación, informes, importación, asistencia, orientación, protocolos, tutoría, coordinación, evaluación psicopedagógica auxiliar, competencias y NEAE; solo datos sintéticos."}
 if __name__=="__main__":
