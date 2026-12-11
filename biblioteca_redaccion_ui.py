@@ -2,6 +2,7 @@
 import tkinter as tk
 from tkinter import ttk,messagebox
 from biblioteca_redaccion import topics,fill,VARIANTS,VERSION
+from laboratorio_ui import open_reviewed
 
 def open_library(parent,field,insert):
     win=tk.Toplevel(parent)
@@ -78,6 +79,7 @@ def open_library(parent,field,insert):
     ttk.Button(bar,text="Previsualizar fragmento",command=generate).pack(side="left")
     accept=ttk.Button(bar,text="Añadir a notas",command=use,state="disabled")
     accept.pack(side="left",padx=5)
+    ttk.Button(bar,text="Recursos revisados",command=lambda:open_reviewed(win,field,insert)).pack(side="left",padx=4)
     ttk.Button(bar,text="Cancelar",command=close).pack(side="right")
     query.trace_add("write",refresh)
     variant.trace_add("write",invalidate)
