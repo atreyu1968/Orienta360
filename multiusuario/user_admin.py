@@ -28,6 +28,25 @@ def disable_user(conn,uid):
         conn.execute("INSERT INTO orienta.auditoria(usuario_id,accion) VALUES (%s,'BAJA_USUARIO_LOCAL')",(uid,))
         return True
 
+def reset_password(conn,uid):
+    """Generar nueva clave y revocar todas las sesiones en una transacción.
+    login() bloquea el usuario antes de emitir una sesión; por tanto un
+    inicio concurrente con la clave anterior no sobrevive al cambio.
+    Una colisión de bloqueos aborta la transacción completa, sin cambio parcial.
+    """
+    password=secrets.token_urlsafe(24)
+    digest=password_digest(password)
+    with conn.transaction():
+        row=conn.execute("""UPDATE orienta.usuarios SET digest=%s
+            WHERE id=%s AND rol='orientador' AND activo RETURNING id""",(digest,uid)).fetchone()
+        if not row:
+            raise PermissionError("Orientador no disponible")
+        conn.execute("""UPDATE orienta.sesiones SET revocada=now()
+            WHERE usuario_id=%s AND revocada IS NULL""",(uid,))
+        conn.execute("""INSERT INTO orienta.auditoria(usuario_id,accion)
+            VALUES (%s,'RESTABLECIMIENTO_CLAVE_LOCAL')""",(uid,))
+    return password
+
 def list_students(conn):
     return conn.execute("SELECT id,cial,nombre,apellidos FROM orienta.alumnado ORDER BY id").fetchall()
 
