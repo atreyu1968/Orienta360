@@ -3,6 +3,7 @@ Ejecutar localmente con una cuenta de aprovisionamiento autorizada.
 No utilizar datos reales. No modifica instalaciones existentes.
 """
 import json
+import os
 import secrets
 import uuid
 from pathlib import Path
@@ -23,7 +24,8 @@ def prepare(owner_dsn, destination, hostname, addresses=()):
     terminal=uuid.uuid4()
     with tempfile.TemporaryDirectory(dir=destination.parent,prefix=".orienta-server-") as tmp:
         stage=Path(tmp)/"ready"
-        stage.mkdir(mode=0o700)
+        # Windows 3.13: conservar la ACL administrativa heredada del padre.
+        stage.mkdir(mode=0o777 if os.name=="nt" else 0o700)
         ca_key,ca=create_ca()
         server_key,server=issue_server(ca_key,ca,hostname,addresses)
         client_key,csr=create_terminal_request(terminal)
