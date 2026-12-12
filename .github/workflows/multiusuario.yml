@@ -6,6 +6,9 @@ on:
     paths:
       - 'multiusuario/**'
       - '.github/workflows/multiusuario.yml'
+concurrency:
+  group: orienta-integration-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
