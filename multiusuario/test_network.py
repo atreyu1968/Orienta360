@@ -216,6 +216,15 @@ class NetworkTests(unittest.TestCase):
                 form["campos"]={k:field_values("AUX-CO-3",k)[1] for k in form["campos"]}
                 a.save_report(doc["id"],1,form)
                 self.assertEqual(a.finalize_report(doc["id"],2)["estado"],"revisado")
+                self.assertEqual(a.authorize_export(doc["id"],3,"pdf")["estado"],"revisado")
+                self.assertEqual(b.authorize_export(doc["id"],3,"odt")["revision"],3)
+                with self.assertRaises(RevisionConflict):
+                    a.authorize_export(doc["id"],2,"docx")
+                with self.assertRaises(RevisionConflict):
+                    a.authorize_export(update["id"],1,"pdf")
+                with self.assertRaises(PermissionError):
+                    a.authorize_export(9999999,3,"pdf")
+                self.assertEqual(db.execute("SELECT count(*) FROM orienta.auditoria WHERE informe_id=%s AND accion LIKE 'AUTORIZACION_EXPORTACION_%%'",(doc["id"],)).fetchone()[0],2)
                 old=b.token
                 b.token=a.token
                 with self.assertRaises(PermissionError):
