@@ -63,3 +63,11 @@ class ExportTests(unittest.TestCase):
                     preview(dict(report,estado="borrador"))
                 with self.assertRaises(ValueError):
                     preview(dict(report,contexto=None))
+
+    def test_print_geometry(self):
+        from print_windows import fit_rect
+        self.assertEqual(fit_rect((600,800),(1200,1600)),(0,0,1200,1600))
+        self.assertEqual(fit_rect((600,800),(1600,1200)),(350,0,1250,1200))
+        self.assertEqual(fit_rect((800,600),(1200,1600)),(0,350,1200,1250))
+        with self.assertRaises(ValueError):
+            fit_rect((0,100),(500,500))
