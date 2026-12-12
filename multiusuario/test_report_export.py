@@ -4,7 +4,8 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 from xml.etree import ElementTree
 from structured_reports import TITLES,empty_payload,field_values
-from report_export import preview,export_file,FORMATS
+from report_export import preview,export_file,FORMATS,document_bytes
+from pdf_memory import MemoryPDF
 
 class ExportTests(unittest.TestCase):
     def test_all_formats(self):
@@ -24,6 +25,22 @@ class ExportTests(unittest.TestCase):
                     original=p.read_bytes()
                     if fmt=="pdf":
                         self.assertTrue(original.startswith(b"%PDF-"))
+                        with MemoryPDF(original) as pdf:
+                            self.assertGreaterEqual(pdf.count,1)
+                            for index in range(pdf.count):
+                                image=pdf.image(index,0.75)
+                                try:
+                                    self.assertGreater(image.width,400)
+                                    self.assertGreater(image.height,500)
+                                    self.assertIsNotNone(image.getbbox())
+                                finally:
+                                    image.close()
+                            with self.assertRaises(ValueError):
+                                pdf.image(pdf.count)
+                            with self.assertRaises(ValueError):
+                                pdf.image(0,4)
+                        with self.assertRaises(ValueError):
+                            pdf.image(0)
                     else:
                         with ZipFile(p) as z:
                             doc="word/document.xml" if fmt=="docx" else "content.xml"
