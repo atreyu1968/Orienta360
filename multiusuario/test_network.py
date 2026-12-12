@@ -44,6 +44,8 @@ class NetworkTests(unittest.TestCase):
                 ids.append(db.execute("INSERT INTO orienta.usuarios(login,rol,digest) VALUES (%s,'orientador',%s) RETURNING id",(f"demo{i}",password_digest(password))).fetchone()[0])
                 db.execute("INSERT INTO orienta.terminales VALUES (%s,%s,%s)",(t,f"DEMO-{i}",i<2))
             student=db.execute("INSERT INTO orienta.alumnado(nombre,apellidos) VALUES ('FICTICIO','PRUEBA') RETURNING id").fetchone()[0]
+            other=db.execute("INSERT INTO orienta.alumnado(nombre,apellidos) VALUES ('FICTICIO 2','PRUEBA') RETURNING id").fetchone()[0]
+            db.execute("INSERT INTO orienta.acceso_expediente VALUES (%s,%s,false)",(ids[0],other))
             year=db.execute("INSERT INTO orienta.cursos_academicos(inicio) VALUES (2026) RETURNING id").fetchone()[0]
             report=db.execute("INSERT INTO orienta.informes(alumno_id,curso_id,autor_id,titulo) VALUES (%s,%s,%s,'DEMO') RETURNING id",(student,year,ids[0])).fetchone()[0]
             for uid in ids[:2]:
@@ -68,6 +70,17 @@ class NetworkTests(unittest.TestCase):
                     a.login("demo0","wrong")
                 a.login("demo0",password)
                 b.login("demo1",password)
+                self.assertEqual({x["id"] for x in a.list_expedients()["items"]},{student,other})
+                self.assertEqual([x["id"] for x in b.list_expedients()["items"]],[student])
+                self.assertEqual(a.list_expedients(student)["items"][0]["id"],other)
+                self.assertEqual(b.list_reports(student)["items"][0]["id"],report)
+                self.assertTrue(b.list_reports(student)["items"][0]["editar"])
+                self.assertEqual(a.list_reports(other)["items"],[])
+                with self.assertRaises(PermissionError):
+                    b.list_reports(other)
+                db.execute("DELETE FROM orienta.acceso_expediente WHERE usuario_id=%s AND alumno_id=%s",(ids[0],other))
+                with self.assertRaises(PermissionError):
+                    a.list_reports(other)
                 self.assertEqual(a.read_report(report)["revision"],1)
                 self.assertEqual(b.read_report(report)["revision"],1)
                 self.assertEqual(a.save_report(report,1,{"demo":"A"})["revision"],2)
@@ -84,6 +97,8 @@ class NetworkTests(unittest.TestCase):
                 db.execute("UPDATE orienta.terminales SET autorizado=false WHERE id=%s",(terminals[1],))
                 with self.assertRaises(PermissionError):
                     b.read_report(report)
+                with self.assertRaises(PermissionError):
+                    b.list_expedients()
             finally:
                 server.shutdown()
                 server.server_close()
