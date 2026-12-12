@@ -30,6 +30,15 @@ class ExportTests(unittest.TestCase):
                             xml=z.read(doc)
                             ElementTree.fromstring(xml)
                             self.assertIn(b"Z00Z00001A",xml)
+                            if fmt=="docx":
+                                footer=z.read("word/footer1.xml")
+                                self.assertIn(b"PAGE",footer)
+                                self.assertIn(b"11906",xml)  # A4 width in twips
+                            else:
+                                styles=z.read("styles.xml")
+                                self.assertIn(b"text:page-number",styles)
+                                self.assertIn(b'fo:page-width="21cm"',styles)
+                                self.assertIn(b"<style:header>",styles)
                     with self.assertRaises(FileExistsError):
                         export_file(report,fmt,p)
                     self.assertEqual(p.read_bytes(),original)
