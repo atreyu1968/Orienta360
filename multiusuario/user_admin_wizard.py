@@ -5,6 +5,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 from user_admin import list_users,create_user,disable_user,reset_password,list_students,list_access,set_access
 from group_permissions_wizard import open_group_permissions
+from institution_wizard import open_profile
 
 def open_users(parent,connect):
     win=tk.Toplevel(parent)
@@ -103,6 +104,13 @@ def open_users(parent,connect):
         if role!="orientador" or state!="Activo":
             raise ValueError("Seleccione un orientador activo")
         open_group_permissions(win,connect,uid,login,reload_access)
+    def profile():
+        uid=selected_user()
+        login,role,state=users.item(str(uid),"values")
+        if role!="orientador" or state!="Activo":
+            raise ValueError("Seleccione un orientador activo")
+        open_profile(win,connect,uid,login)
+    ttk.Button(left,text="Ficha profesional",command=lambda:guarded(profile)).pack(fill="x",pady=4)
     users.bind("<<TreeviewSelect>>",lambda event:guarded(reload_access))
     buttons=ttk.Frame(left)
     buttons.pack(fill="x",pady=8)
