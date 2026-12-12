@@ -14,6 +14,7 @@ on:
       - 'multiusuario/aux_*.py'
       - 'multiusuario/report_export.py'
       - 'multiusuario/pdf_*.py'
+      - 'multiusuario/print_windows.py'
       - 'multiusuario/odt_export.py'
       - 'multiusuario/test_report_export.py'
       - 'multiusuario/windows/build-terminal.ps1'
