@@ -13,7 +13,7 @@ import psycopg
 from auth import password_digest
 from client import Client, RevisionConflict
 from server import Server, Handler
-from structured_reports import empty_payload, TITLES, VALUES
+from structured_reports import empty_payload, TITLES, VALUES,field_values
 
 @unittest.skipUnless(os.environ.get("ORIENTA_TEST_DSN"), "Sin PostgreSQL de prueba")
 class NetworkTests(unittest.TestCase):
@@ -180,6 +180,23 @@ class NetworkTests(unittest.TestCase):
                     b.save_report(sid,6,payload)
                 with self.assertRaises(RevisionConflict):
                     a.restore_revision(sid,2,6)
+                psi=a.create_report(student,"AUX-PSI-PROP")
+                with self.assertRaises(RevisionConflict):
+                    a.create_report(student,"AUX-PSI-ACT",psi["id"])
+                form=empty_payload("AUX-PSI-PROP")
+                form["campos"]={k:field_values("AUX-PSI-PROP",k)[1] for k in form["campos"]}
+                a.save_report(psi["id"],1,form)
+                a.finalize_report(psi["id"],2)
+                with self.assertRaises(RevisionConflict):
+                    a.create_report(student,"AUX-PSI-FAMILIA",sid)
+                update=b.create_report(student,"AUX-PSI-ACT",psi["id"])
+                source=b.read_report(update["id"])["contexto"]["informe_previo"]
+                self.assertEqual((source["id"],source["revision"]),(psi["id"],3))
+                act=a.create_report(student,"AUX-PSI-FAMILIA",psi["id"])
+                form=empty_payload("AUX-PSI-FAMILIA")
+                form["campos"]={k:field_values("AUX-PSI-FAMILIA",k)[1] for k in form["campos"]}
+                a.save_report(act["id"],1,form)
+                self.assertEqual(a.finalize_report(act["id"],2)["estado"],"revisado")
                 old=b.token
                 b.token=a.token
                 with self.assertRaises(PermissionError):
