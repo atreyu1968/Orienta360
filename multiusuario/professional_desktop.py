@@ -6,7 +6,8 @@ import tkinter as tk
 from tkinter import ttk,messagebox,filedialog
 from client import RevisionConflict
 from document_library_ui import open_library
-from report_export import preview as document_preview, export_file, FORMATS
+from report_export import preview as document_preview, export_file, FORMATS, document_bytes
+from pdf_viewer import mount_viewer
 from structured_reports import TITLES,BY_TITLE,VALUES,empty_payload,validate_payload,TEMPLATES,AUX_TEMPLATES,PREVIOUS_REQUIRED,PREVIOUS_TYPES,field_values
 
 def open_desktop(parent,client):
@@ -485,6 +486,33 @@ def open_desktop(parent,client):
                         else:
                             messagebox.showerror("Orienta360","No se pudo guardar. Revise la ruta y use un nombre nuevo.",parent=win)
                     run(generate,finished,conflict)
+                def graphic():
+                    if busy:
+                        return
+                    def generate():
+                        report=client.read_report(rid)
+                        if report["revision"]!=data["revision"]:
+                            raise RevisionConflict()
+                        return document_bytes(report,"pdf")
+                    def show_pdf(pdf):
+                        panel.pack_forget()
+                        actions.pack_forget()
+                        try:
+                            viewer=mount_viewer(editor,pdf,activity)
+                        except Exception:
+                            panel.pack(fill="x")
+                            actions.pack(fill="x",pady=4)
+                            messagebox.showerror("Orienta360","No se pudo representar el PDF.",parent=win)
+                            return
+                        detail.configure(text=f"Vista PDF · Informe {rid} · Revisión {data['revision']}")
+                        def back():
+                            viewer.destroy()
+                            panel.pack(fill="x")
+                            actions.pack(fill="x",pady=4)
+                            detail.configure(text=f"Vista previa textual · Informe {rid} · Revisión {data['revision']}")
+                        ttk.Button(viewer,text="Volver a la vista textual",command=back).pack(anchor="e",pady=3)
+                    run(generate,show_pdf,conflict)
+                ttk.Button(actions,text="Ver PDF",command=graphic).pack(side="left",padx=3)
                 for fmt in FORMATS:
                     ttk.Button(actions,text=fmt.upper(),command=lambda f=fmt:save_document(f)).pack(side="left",padx=3)
             run(lambda:client.read_report(rid),display)
