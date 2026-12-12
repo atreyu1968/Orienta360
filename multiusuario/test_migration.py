@@ -198,3 +198,31 @@ class MigrationTests(unittest.TestCase):
                 payload["campos"]["DNI de prueba 2"]=""
                 update_report(service,token,terminal,consent["id"],1,payload)
                 self.assertEqual(finalize_report(service,token,terminal,consent["id"],2)["estado"],"revisado")
+
+            from branding import normalize,historical_logos
+            from branding_admin import get_branding,save_branding
+            from PIL import Image
+            from io import BytesIO
+            prior=snapshot()
+            db.execute((folder/"009_branding.sql").read_text(encoding="utf-8"))
+            self.assertEqual(snapshot(),prior)
+            img=BytesIO()
+            Image.new("RGB",(300,100),"#24496c").save(img,format="PNG")
+            logo=normalize(img.getvalue())
+            config=get_branding(db)
+            self.assertIsNone(config["gobierno"])
+            revision=save_branding(db,{"gobierno":logo,"centro":logo},config["revision"])
+            with self.assertRaises(ValueError):
+                save_branding(db,{"gobierno":None,"centro":None},config["revision"])
+            with psycopg.connect(make_conninfo(dsn,user=role,password=password),autocommit=True) as service:
+                new=create_report(service,token,terminal,sid,"ORI-14")
+                ctx=read_report(service,token,terminal,new["id"],include_context=True)[5]
+                self.assertEqual(historical_logos(ctx),{"gobierno":logo,"centro":logo})
+                self.assertEqual(ctx["centro_revision"],revision)
+                self.assertEqual(historical_logos(read_report(service,token,terminal,consent["id"],include_context=True)[5]),{})
+                with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                    service.execute("UPDATE orienta.centro_config SET logo_gobierno=NULL")
+                save_branding(db,{"gobierno":None,"centro":None},revision)
+                self.assertEqual(read_report(service,token,terminal,new["id"],include_context=True)[5],ctx)
+                later=create_report(service,token,terminal,sid,"ORI-14")
+                self.assertEqual(historical_logos(read_report(service,token,terminal,later["id"],include_context=True)[5]),{})
