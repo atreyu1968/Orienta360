@@ -224,7 +224,7 @@ def finalize_report(conn,token,terminal_id,report_id,expected_revision):
         user,role=authorize(conn,token,terminal_id)
         if role!="orientador":
             raise PermissionError("Acceso denegado")
-        permitted=conn.execute("""SELECT a.editar,c.estado,i.autor_id
+        permitted=conn.execute("""SELECT a.editar,c.estado,i.autor_id,i.titulo,i.contenido
             FROM orienta.acceso_expediente a JOIN orienta.informes i ON i.alumno_id=a.alumno_id
             JOIN orienta.cursos_academicos c ON c.id=i.curso_id
             WHERE i.id=%s AND a.usuario_id=%s FOR SHARE OF a,c""",(report_id,user)).fetchone()
@@ -232,10 +232,14 @@ def finalize_report(conn,token,terminal_id,report_id,expected_revision):
             raise PermissionError("Solo el autor con permiso de edición puede validar")
         if permitted[1]!="activo":
             raise Conflict("El curso debe estar activo")
+        try:
+            validate_payload(permitted[3],permitted[4],complete=True)
+        except ValueError:
+            raise Conflict("Informe incompleto o incompatible") from None
         conn.execute("SELECT set_config('orienta.editor_id',%s,true),set_config('orienta.terminal_id',%s,true)",(str(user),str(terminal_id)))
         row=conn.execute("""UPDATE orienta.informes SET estado='revisado',revision=revision+1,modificado=now()
             WHERE id=%s AND revision=%s AND estado='borrador'
-              AND contenido IN ('{"demo":"A"}'::jsonb,'{"demo":"B"}'::jsonb,'{"demo":"C"}'::jsonb)
+              AND orienta.contenido_completo(titulo,contenido)
             RETURNING revision""",(report_id,expected_revision)).fetchone()
         if not row:
             raise Conflict("Informe vacío, revisado o desactualizado")
