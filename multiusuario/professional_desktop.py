@@ -192,6 +192,19 @@ def open_desktop(parent,client):
             clear(reports)
             detail.configure(text="")
             run(lambda:client.list_reports(current_student),show_reports)
+        def show_context(data):
+            context=data.get("contexto")
+            panel=ttk.Frame(editor)
+            panel.pack(fill="x",pady=4)
+            if context is None:
+                ttk.Label(panel,text="Identificación histórica no registrada; no se sustituye por datos actuales.",wraplength=460).pack(anchor="w")
+                return
+            name=f"{context['nombre']} {context['apellidos']} · CIAL: {context['cial'] or 'No registrado'}"
+            academic=f"{context['curso_inicio']}/{context['curso_fin']} · {context['ensenanza']} · {context['nivel']} · Grupo {context['grupo']}"
+            ttk.Label(panel,text=name,wraplength=460).pack(anchor="w")
+            ttk.Label(panel,text=academic,wraplength=460).pack(anchor="w")
+            ttk.Label(panel,text=f"Autor: {context['autor']} · Centro: {context['centro'] or 'No configurado'}",wraplength=460).pack(anchor="w")
+            ttk.Label(panel,text="Datos conservados en el momento de creación",font=("Segoe UI",9)).pack(anchor="w")
         def read_selected():
             selection=reports.selection()
             if not selection or busy:
@@ -201,6 +214,7 @@ def open_desktop(parent,client):
             def show(data):
                 nonlocal loaded
                 value=data["contenido"]
+                show_context(data)
                 if data["titulo"] in BY_TITLE:
                     show_structured(data)
                     return
@@ -334,6 +348,7 @@ def open_desktop(parent,client):
                 show_history(current,page)
             def show_history(current,page):
                 reset_editor()
+                show_context(current)
                 detail.configure(text=f"Historial · {current['titulo']} · Revisión actual {current['revision']}")
                 revisions=ttk.Treeview(editor,columns=("revision","fecha","editor","origen"),show="headings",height=4,selectmode="browse")
                 for col,label,width in (("revision","Rev.",45),("fecha","Fecha",150),("editor","Profesional",110),("origen","Origen",80)):
