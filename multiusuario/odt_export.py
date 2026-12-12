@@ -19,13 +19,13 @@ def make_odt(title,warning,sections):
     content=XML+f'<office:document-content {NS} office:version="1.2"><office:body><office:text>'+''.join(parts)+'</office:text></office:body></office:document-content>'
     styles=XML+f"""<office:document-styles {NS} office:version="1.2">
     <office:styles>
-    <style:default-style style:family="paragraph"><style:text-properties fo:font-size="11pt"/></style:default-style>
+    <style:default-style style:family="paragraph"><style:text-properties fo:font-family="Arial" fo:font-size="11pt" fo:color="#172033"/></style:default-style>
     <style:style style:name="Body" style:family="paragraph"><style:paragraph-properties fo:margin-bottom="0.18cm"/></style:style>
     <style:style style:name="Title" style:family="paragraph"><style:paragraph-properties fo:margin-top="0.4cm" fo:margin-bottom="0.5cm"/><style:text-properties fo:font-size="20pt" fo:font-weight="bold" fo:color="#24496c"/></style:style>
     <style:style style:name="Heading" style:family="paragraph"><style:paragraph-properties fo:margin-top="0.35cm" fo:margin-bottom="0.15cm" fo:keep-with-next="always"/><style:text-properties fo:font-size="13pt" fo:font-weight="bold" fo:color="#24496c"/></style:style>
     </office:styles>
-    <office:automatic-styles><style:page-layout style:name="A4"><style:page-layout-properties fo:page-width="21cm" fo:page-height="29.7cm" fo:margin="2cm" style:print-orientation="portrait"/></style:page-layout></office:automatic-styles>
-    <office:master-styles><style:master-page style:name="Standard" style:page-layout-name="A4"><style:footer><text:p>Orienta360 | DEMOSTRACIÓN · NO OFICIAL</text:p></style:footer></style:master-page></office:master-styles>
+    <office:automatic-styles><style:page-layout style:name="A4"><style:page-layout-properties fo:page-width="21cm" fo:page-height="29.7cm" fo:margin="2cm" style:print-orientation="portrait"/><style:header-style><style:header-footer-properties fo:min-height="0.5cm" fo:margin-bottom="0.3cm"/></style:header-style><style:footer-style><style:header-footer-properties fo:min-height="0.5cm" fo:margin-top="0.3cm"/></style:footer-style></style:page-layout></office:automatic-styles>
+    <office:master-styles><style:master-page style:name="Standard" style:page-layout-name="A4"><style:header><text:p>Orienta360 · Departamento de Orientación</text:p></style:header><style:footer><text:p>Orienta360 | DEMOSTRACIÓN · NO OFICIAL · Página <text:page-number text:select-page="current">1</text:page-number></text:p></style:footer></style:master-page></office:master-styles>
     </office:document-styles>"""
     manifest=XML+f"""<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.2">
     <manifest:file-entry manifest:full-path="/" manifest:media-type="{MIME}" manifest:version="1.2"/>
