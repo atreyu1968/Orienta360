@@ -37,6 +37,7 @@ Source: "init-postgresql.ps1"; DestDir: "{app}\windows"
 Source: "prepare-runtime.ps1"; DestDir: "{app}\windows"
 Source: "register-server.ps1"; DestDir: "{app}\windows"
 Source: "register-backup.ps1"; DestDir: "{app}\windows"
+Source: "enable-lan.ps1"; DestDir: "{app}\windows"
 Source: "install-server-demo.ps1"; DestDir: "{app}\windows"
 Source: "..\installer-input\postgresql.zip"; DestDir: "{app}\packages"
 [Icons]
