@@ -182,3 +182,34 @@ def report_history(conn,token,terminal_id,report_id,after=0):
         return {"items":[dict(zip(("revision","titulo","contenido","estado","fecha","editor","origen"),
             (*row[:4],row[4].isoformat(),*row[5:]))) for row in rows[:PAGE_SIZE]],
             "next":rows[PAGE_SIZE-1][0] if len(rows)>PAGE_SIZE else None}
+
+def restore_revision(conn,token,terminal_id,report_id,source_revision,expected_revision):
+    """Copiar únicamente el contenido de una revisión previa como revisión nueva."""
+    if not 0<_cursor(source_revision)<_cursor(expected_revision) or _cursor(report_id)==0:
+        raise ValueError("Revisión incorrecta")
+    with conn.transaction():
+        user,role=authorize(conn,token,terminal_id)
+        if role!="orientador":
+            raise PermissionError("Acceso denegado")
+        permitted=conn.execute("""SELECT a.editar,c.estado FROM orienta.acceso_expediente a
+            JOIN orienta.informes i ON i.alumno_id=a.alumno_id
+            JOIN orienta.cursos_academicos c ON c.id=i.curso_id
+            WHERE i.id=%s AND a.usuario_id=%s FOR SHARE OF a,c""",(report_id,user)).fetchone()
+        if not permitted or not permitted[0]:
+            raise PermissionError("Acceso denegado")
+        if permitted[1]=="cerrado":
+            raise Conflict("Curso cerrado")
+        source=conn.execute("""SELECT contenido FROM orienta.informe_versiones
+            WHERE informe_id=%s AND revision=%s""",(report_id,source_revision)).fetchone()
+        if not source:
+            raise Conflict("Revisión no disponible")
+        content=source[0]
+        if content!={} and (not isinstance(content,dict) or set(content)!={"demo"} or content["demo"] not in ("A","B","C")):
+            raise ValueError("Contenido fuera del ámbito DEMO")
+        # No confiar en contenido aportado por el cliente; recuperar de PostgreSQL.
+        # update_report revalida permisos y revisión dentro de la transacción externa.
+        revision=update_report(conn,token,terminal_id,report_id,expected_revision,content)
+        conn.execute("""INSERT INTO orienta.auditoria(usuario_id,terminal_id,informe_id,accion)
+            VALUES (%s,%s,%s,%s)""",(user,terminal_id,report_id,
+            f"RECUPERACION_REVISION_{source_revision}_COMO_{revision}"))
+        return {"revision":revision,"origen":source_revision}
