@@ -92,7 +92,7 @@ class Handler(BaseHTTPRequestHandler):
                     elif self.path=="/v1/informe/recuperar":
                         result=restore_revision(conn,token,terminal,data["id"],data["origen"],data["revision"])
                     elif self.path=="/v1/informe/crear":
-                        result=create_report(conn,token,terminal,data["id"],data["tipo"])
+                        result=create_report(conn,token,terminal,data["id"],data["tipo"],data.get("previo"))
                     elif self.path=="/v1/informe/leer":
                         row=read_report(conn,token,terminal,int(data["id"]),include_context=True)
                         result=dict(zip(("id","titulo","contenido","revision","estado","contexto"),row))
