@@ -24,3 +24,7 @@ ORIGINALS={
 
 def public_reference(code):
     return BASE+ORIGINALS[code][1] if code in ORIGINALS else None
+
+# Escalas auxiliares de la versión individual; no constituyen una evaluación oficial.
+COMPETENCIAS=("CCL","CP","STEM","CD","CPSAA","CC","CE","CCEC")
+LEVELS=("PA","AD","MA","EX")
