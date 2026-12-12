@@ -14,7 +14,8 @@ import win32con
 import win32security
 import ntsecuritycon
 from enrollment import create_request, fingerprint
-from enrollment_exchange import export_request, import_response
+from enrollment_exchange import export_request, import_response, load_public, server_url
+from professional_desktop import open_desktop
 from client import Client
 
 def private_root(root=None):
@@ -64,7 +65,7 @@ def private_root(root=None):
 def main():
     window=tk.Tk()
     window.title("Orienta360 · Incorporación DEMO")
-    window.geometry("760x510")
+    window.geometry("780x610")
     window.minsize(620,480)
     try:
         dest=private_root()
@@ -85,9 +86,12 @@ def main():
         if (dest/"terminal.id").is_file() and (dest/"terminal.csr").is_file():
             identity.set((dest/"terminal.id").read_text(encoding="ascii"))
             digest.set(fingerprint((dest/"terminal.csr").read_bytes()))
-            status.set("Autorización importada" if (dest/"connection.json").is_file() else "Solicitud preparada")
+            ready=(dest/"connection.json").is_file()
+            status.set("Autorización importada" if ready else "Solicitud preparada")
+            access.configure(state="normal" if ready else "disabled")
         else:
             status.set("Sin identidad" if not dest.exists() else "Preparación incompleta: conservar para diagnóstico")
+            access.configure(state="disabled")
     def guarded(action):
         try:
             private_root()
@@ -108,6 +112,14 @@ def main():
         path=filedialog.askopenfilename(parent=window,filetypes=[("Autorización Orienta360","*.json")])
         if path:
             import_response(dest,path,ca_sha.get().strip(),url.get().strip())
+    def professional():
+        checked=private_root()
+        config=load_public(checked/"connection.json",("version","url","id"))
+        if config["id"]!=(checked/"terminal.id").read_text(encoding="ascii"):
+            raise PermissionError("Identidad distinta")
+        client=Client(server_url(config["url"]),str(checked/"ca.pem"),
+            str(checked/"terminal.pem"),str(checked/"terminal.key"))
+        open_desktop(window,client)
     ttk.Button(frame,text="1. Generar identidad",command=lambda:guarded(generate)).pack(anchor="w",pady=4)
     for label,value in (("Identificador del terminal",identity),("Huella SHA-256 de la solicitud",digest)):
         ttk.Label(frame,text=label).pack(anchor="w")
@@ -120,6 +132,8 @@ def main():
         ttk.Entry(frame,textvariable=value).pack(fill="x",pady=(0,4))
     ttk.Button(frame,text="4. Importar autorización",command=lambda:guarded(import_auth)).pack(anchor="w",pady=4)
     ttk.Label(frame,textvariable=status).pack(anchor="w",pady=8)
+    access=ttk.Button(frame,text="Acceder al escritorio profesional",state="disabled",command=lambda:guarded(professional))
+    access.pack(fill="x",pady=4)
     refresh()
     window.mainloop()
     return 0
