@@ -6,6 +6,8 @@ import tkinter as tk
 from tkinter import ttk,messagebox
 from client import RevisionConflict
 from document_library_ui import open_library
+from document_models import TEMPLATES
+from structured_reports import TITLES,BY_TITLE,VALUES,empty_payload,validate_payload
 
 def open_desktop(parent,client):
     win=tk.Toplevel(parent)
@@ -199,6 +201,9 @@ def open_desktop(parent,client):
             def show(data):
                 nonlocal loaded
                 value=data["contenido"]
+                if data["titulo"] in BY_TITLE:
+                    show_structured(data)
+                    return
                 # Solo presentar las opciones sintéticas de esta versión.
                 demo=value.get("demo","Sin contenido DEMO") if isinstance(value,dict) else "Sin contenido DEMO"
                 detail.configure(text=f"{data['titulo']} · Revisión {data['revision']} · {demo}")
@@ -213,6 +218,32 @@ def open_desktop(parent,client):
                         ttk.Button(editor,text="Validar y cerrar",command=lambda:finalize(data)).pack(side="right")
 
             run(lambda:client.read_report(int(selection[0])),show)
+        def show_structured(data):
+            code=BY_TITLE[data["titulo"]]
+            payload=data["contenido"] or empty_payload(code)
+            validate_payload(data["titulo"],payload)
+            rid,rev=data["id"],data["revision"]
+            editable=bool(report_permissions.get(rid)) and data["estado"]=="borrador"
+            detail.configure(text=f"{TEMPLATES[code][0]} · Revisión {rev} · Modelo interno DEMO")
+            variables={}
+            for field in TEMPLATES[code][1]:
+                row=ttk.Frame(editor)
+                row.pack(fill="x",pady=2)
+                ttk.Label(row,text=field,wraplength=230).pack(side="left",fill="x",expand=True)
+                var=tk.StringVar(win,value=payload["campos"][field])
+                variables[field]=var
+                ttk.Combobox(row,textvariable=var,values=VALUES,state="readonly" if editable else "disabled",width=22).pack(side="right")
+            if editable:
+                def store():
+                    if busy:
+                        return
+                    content={"modelo":code,"version":1,"campos":{k:v.get() for k,v in variables.items()}}
+                    def saved(result):
+                        reset_editor()
+                        detail.configure(text=f"Formulario guardado · Revisión {result['revision']}")
+                    run(lambda:client.save_report(rid,rev,content),saved,conflict)
+                ttk.Button(editor,text="Guardar formulario",command=store).pack(anchor="e",pady=4)
+                ttk.Label(editor,text="Cierre definitivo del modelo estructurado pendiente.").pack(anchor="w")
         def finalize(data):
             if busy or loaded!=(data["id"],data["revision"]):
                 return
@@ -251,8 +282,18 @@ def open_desktop(parent,client):
                 messagebox.showwarning("Orienta360","Abra primero el expediente seleccionado.",parent=win)
                 return
             from tkinter import simpledialog
-            kind=simpledialog.askstring("Nuevo informe DEMO","Tipo: seguimiento, orientacion o entrevista",parent=win)
-            if kind not in ("seguimiento","orientacion","entrevista"):
+            options={**TITLES,"seguimiento":"Seguimiento básico","orientacion":"Orientación básica","entrevista":"Entrevista básica"}
+            class ModelDialog(simpledialog.Dialog):
+                def body(self,master):
+                    ttk.Label(master,text="Seleccione un modelo interno de demostración").pack(anchor="w",pady=6)
+                    self.choice=ttk.Combobox(master,state="readonly",width=70,values=[f"{k} · {v}" for k,v in options.items()])
+                    self.choice.pack(fill="x",pady=6)
+                    self.choice.current(0)
+                    return self.choice
+                def apply(self):
+                    self.result=list(options)[self.choice.current()]
+            kind=ModelDialog(win,title="Nuevo informe DEMO").result
+            if kind not in options:
                 return
             if not messagebox.askyesno("Confirmar","Crear un informe ficticio en el expediente abierto?",parent=win):
                 return
@@ -290,6 +331,8 @@ def open_desktop(parent,client):
                 def describe(data):
                     if data=={}:
                         return "Sin contenido"
+                    if isinstance(data,dict) and isinstance(data.get("campos"),dict):
+                        return f"{sum(bool(v) for v in data["campos"].values())}/{len(data["campos"])} apartados cumplimentados"
                     return str(data.get("demo","No disponible")) if isinstance(data,dict) else "No disponible"
                 def compare(_=None):
                     sel=revisions.selection()
