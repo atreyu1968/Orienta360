@@ -139,6 +139,7 @@ def open_desktop(parent,client):
         draft=tk.StringVar(win,value="A")
         loaded=None
         report_permissions={}
+        finalize_permissions={}
         student_permissions={}
         def reset_editor():
             nonlocal loaded
@@ -170,9 +171,11 @@ def open_desktop(parent,client):
             clear(reports)
             reset_editor()
             report_permissions.clear()
+            finalize_permissions.clear()
             detail.configure(text="")
             for item in data["items"]:
                 report_permissions[item["id"]]=item["editar"]
+                finalize_permissions[item["id"]]=item.get("validar",False)
                 reports.insert("","end",iid=str(item["id"]),values=(item["titulo"],f"{item['inicio']}/{item['fin']}",item["estado"],"Edición" if item["editar"] else "Lectura"))
             next_reports=data["next"]
         def load_selected():
@@ -204,8 +207,28 @@ def open_desktop(parent,client):
                     for value in ("A","B","C"):
                         ttk.Radiobutton(editor,text=value,value=value,variable=draft).pack(side="left")
                     ttk.Button(editor,text="Guardar revisión",command=save).pack(side="right")
+                    if finalize_permissions.get(data["id"]) and demo in ("A","B","C"):
+                        ttk.Button(editor,text="Validar y cerrar",command=lambda:finalize(data)).pack(side="right")
 
             run(lambda:client.read_report(int(selection[0])),show)
+        def finalize(data):
+            if busy or loaded!=(data["id"],data["revision"]):
+                return
+            if draft.get()!=data["contenido"].get("demo"):
+                messagebox.showwarning("Orienta360","Guarde los cambios antes de validar.",parent=win)
+                return
+            if not messagebox.askyesno("Validación interna","Cerrar definitivamente esta revisión guardada? No podrá editarse ni recuperar versiones sobre este informe. No equivale a firma electrónica.",parent=win):
+                return
+            rid,rev=loaded
+            def completed(result):
+                reset_editor()
+                report_permissions[rid]=False
+                finalize_permissions[rid]=False
+                if reports.exists(str(rid)):
+                    reports.set(str(rid),"state","revisado")
+                    reports.set(str(rid),"access","Lectura")
+                detail.configure(text=f"Informe revisado · Revisión {result['revision']} · Solo lectura")
+            run(lambda:client.finalize_report(rid,rev),completed,conflict)
         def conflict():
             reset_editor()
             detail.configure(text="Informe modificado o no editable. Consulte de nuevo antes de guardar.")
