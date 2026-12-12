@@ -124,3 +124,34 @@ class MigrationTests(unittest.TestCase):
                     service.execute("UPDATE orienta.informe_contexto SET datos='{}'")
                 with self.assertRaises(psycopg.errors.InsufficientPrivilege):
                     service.execute("DELETE FROM orienta.informe_contexto")
+
+            from institution_admin import get_centre,save_centre,get_profile,save_profile,CARGOS
+            prior=snapshot()
+            db.execute((folder/"006_institution.sql").read_text(encoding="utf-8"))
+            self.assertEqual(snapshot(),prior)
+            self.assertIsNone(get_centre(db))
+            self.assertEqual(save_centre(db,"FICTICIO IES A","DEMO-0001","FICTICIO Municipio","",0),1)
+            self.assertEqual(save_profile(db,uid,"FICTICIO Profesional A",CARGOS[0],0),1)
+            with self.assertRaises(ValueError):
+                save_centre(db,"FICTICIO IES B","DEMO-0002","FICTICIO Municipio","",0)
+            with self.assertRaises(ValueError):
+                save_profile(db,uid,"FICTICIO Profesional B",CARGOS[1],0)
+            with psycopg.connect(make_conninfo(dsn,user=role,password=password),autocommit=True) as service:
+                first=create_report(service,token,terminal,sid,"ORI-14")
+                context=read_report(service,token,terminal,first["id"],include_context=True)[5]
+                self.assertEqual(context["centro_codigo"],"DEMO-0001")
+                self.assertEqual(context["profesional_nombre"],"FICTICIO Profesional A")
+                self.assertEqual(context["profesional_cargo"],CARGOS[0])
+                self.assertEqual(context["centro_revision"],1)
+                self.assertEqual(context["profesional_revision"],1)
+                with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                    service.execute("SELECT * FROM orienta.perfil_profesional")
+                save_centre(db,"FICTICIO IES B","DEMO-0002","FICTICIO Municipio","",1)
+                save_profile(db,uid,"FICTICIO Profesional B",CARGOS[1],1)
+                self.assertEqual(read_report(service,token,terminal,first["id"],include_context=True)[5],context)
+                second=create_report(service,token,terminal,sid,"ORI-14")
+                updated=read_report(service,token,terminal,second["id"],include_context=True)[5]
+                self.assertEqual(updated["centro_codigo"],"DEMO-0002")
+                self.assertEqual(updated["profesional_cargo"],CARGOS[1])
+                self.assertEqual(updated["centro_revision"],2)
+                self.assertEqual(db.execute("SELECT rol FROM orienta.usuarios WHERE id=%s",(uid,)).fetchone()[0],"orientador")
