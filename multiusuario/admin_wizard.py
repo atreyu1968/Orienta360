@@ -17,6 +17,7 @@ from terminal_admin import list_terminals,revoke_terminal
 from user_admin_wizard import open_users
 from academic_admin_wizard import open_academic
 from backup_wizard import open_backups
+from network_policy import load_policy
 
 def main():
     if os.name!="nt" or not ctypes.windll.shell32.IsUserAnAdmin():
@@ -83,9 +84,11 @@ def main():
         label=simpledialog.askstring("Terminal","Nombre del puesto (sin datos personales):",parent=window)
         if not label:
             return
-        # Aún no se ha habilitado LAN. No distribuir direcciones remotas no comprobadas.
-        url="https://127.0.0.1:8443"
-        if not messagebox.askyesno("Confirmar","Autorizar esta identidad solo para pruebas locales? El acceso LAN aún está deshabilitado.",parent=window):
+        policy=load_policy(root/"Runtime"/"network.json")
+        if (root/"Configuration"/"lan-stage").exists():
+            raise RuntimeError("Activación pendiente: revisar el estado")
+        url=policy.url
+        if not messagebox.askyesno("Confirmar","Autorizar esta identidad DEMO para "+url+"?",parent=window):
             return
         output=filedialog.asksaveasfilename(parent=window,defaultextension=".json",filetypes=[("Autorización pública","*.json")])
         if not output:
