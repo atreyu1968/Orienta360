@@ -4,6 +4,7 @@ No exponer este módulo ni credenciales PostgreSQL a terminales.
 """
 import hashlib
 import secrets
+from structured_reports import TITLES, BY_TITLE, validate_payload
 
 class Conflict(Exception):
     pass
@@ -66,7 +67,7 @@ def update_report(conn, token, terminal_id, report_id, expected_revision, conten
         user, role = authorize(conn,token,terminal_id)
         if role != "orientador":
             raise PermissionError("Acceso denegado")
-        permitted = conn.execute("""SELECT a.editar,c.estado FROM orienta.acceso_expediente a
+        permitted = conn.execute("""SELECT a.editar,c.estado,i.titulo FROM orienta.acceso_expediente a
             JOIN orienta.informes i ON i.alumno_id=a.alumno_id
             JOIN orienta.cursos_academicos c ON c.id=i.curso_id
             WHERE i.id=%s AND a.usuario_id=%s FOR SHARE OF a,c""",
@@ -75,6 +76,7 @@ def update_report(conn, token, terminal_id, report_id, expected_revision, conten
             raise PermissionError("Acceso denegado")
         if permitted[1]=="cerrado":
             raise Conflict("El curso académico está cerrado; el informe es de solo lectura")
+        validate_payload(permitted[2],content)
         conn.execute("SELECT set_config('orienta.editor_id',%s,true),set_config('orienta.terminal_id',%s,true)",(str(user),str(terminal_id)))
         row = conn.execute("""UPDATE orienta.informes
             SET contenido=%s,revision=revision+1,modificado=now()
@@ -137,7 +139,7 @@ def list_reports(conn,token,terminal_id,student_id,after=0):
         return {"items":[dict(zip(("id","titulo","estado","revision","inicio","fin","editar","validar"),row)) for row in rows[:PAGE_SIZE]],
                 "next":rows[PAGE_SIZE-1][0] if len(rows)>PAGE_SIZE else None}
 
-REPORT_TYPES={"seguimiento":"DEMO · Seguimiento","orientacion":"DEMO · Orientación","entrevista":"DEMO · Entrevista"}
+REPORT_TYPES={"seguimiento":"DEMO · Seguimiento","orientacion":"DEMO · Orientación","entrevista":"DEMO · Entrevista",**TITLES}
 
 def create_report(conn,token,terminal_id,student_id,kind):
     if _cursor(student_id)==0 or not isinstance(kind,str) or kind not in REPORT_TYPES:
@@ -192,7 +194,7 @@ def restore_revision(conn,token,terminal_id,report_id,source_revision,expected_r
         user,role=authorize(conn,token,terminal_id)
         if role!="orientador":
             raise PermissionError("Acceso denegado")
-        permitted=conn.execute("""SELECT a.editar,c.estado FROM orienta.acceso_expediente a
+        permitted=conn.execute("""SELECT a.editar,c.estado,i.titulo FROM orienta.acceso_expediente a
             JOIN orienta.informes i ON i.alumno_id=a.alumno_id
             JOIN orienta.cursos_academicos c ON c.id=i.curso_id
             WHERE i.id=%s AND a.usuario_id=%s FOR SHARE OF a,c""",(report_id,user)).fetchone()
@@ -205,8 +207,7 @@ def restore_revision(conn,token,terminal_id,report_id,source_revision,expected_r
         if not source:
             raise Conflict("Revisión no disponible")
         content=source[0]
-        if content!={} and (not isinstance(content,dict) or set(content)!={"demo"} or content["demo"] not in ("A","B","C")):
-            raise ValueError("Contenido fuera del ámbito DEMO")
+        validate_payload(permitted[2],content)
         # No confiar en contenido aportado por el cliente; recuperar de PostgreSQL.
         # update_report revalida permisos y revisión dentro de la transacción externa.
         revision=update_report(conn,token,terminal_id,report_id,expected_revision,content)
