@@ -4,7 +4,7 @@ No exponer este módulo ni credenciales PostgreSQL a terminales.
 """
 import hashlib
 import secrets
-from structured_reports import TITLES, BY_TITLE, validate_payload, AUX_TEMPLATES, PREVIOUS_REQUIRED, PREVIOUS_TYPES
+from structured_reports import TITLES, BY_TITLE, validate_payload, AUX_TEMPLATES, PREVIOUS_REQUIRED, PREVIOUS_TYPES, eligible
 
 class Conflict(Exception):
     pass
@@ -160,17 +160,17 @@ def create_report(conn,token,terminal_id,student_id,kind,previous_id=None):
             WHERE alumno_id=%s AND usuario_id=%s FOR SHARE""",(student_id,user)).fetchone()
         if not access or not access[0]:
             raise PermissionError("Acceso denegado")
-        course=conn.execute("""SELECT id FROM orienta.cursos_academicos
+        course=conn.execute("""SELECT id,inicio FROM orienta.cursos_academicos
             WHERE estado='activo' FOR SHARE""").fetchone()
         if not course:
             raise Conflict("No existe un curso activo")
-        enrolment=conn.execute("""SELECT g.ensenanza FROM orienta.matriculas m
+        enrolment=conn.execute("""SELECT g.ensenanza,g.nivel FROM orienta.matriculas m
             JOIN orienta.grupos g ON g.id=m.grupo_id AND g.curso_id=m.curso_id
             WHERE m.alumno_id=%s AND m.curso_id=%s FOR SHARE OF m""",(student_id,course[0])).fetchone()
         if not enrolment:
             raise Conflict("No existe matrícula en el curso activo")
-        if kind in AUX_TEMPLATES and enrolment[0] not in ("ESO","BACH"):
-            raise Conflict("Guía auxiliar limitada a ESO y Bachillerato en esta DEMO")
+        if not eligible(kind,enrolment[0],enrolment[1],course[1]):
+            raise Conflict("Modelo incompatible con etapa, nivel o curso de referencia")
         if kind in PREVIOUS_REQUIRED:
             source=conn.execute("""SELECT i.id FROM orienta.informes i
                 JOIN orienta.cursos_academicos c ON c.id=i.curso_id
