@@ -109,3 +109,18 @@ class MigrationTests(unittest.TestCase):
                     self.assertTrue(service.execute("SELECT orienta.contenido_completo(%s,%s)",(title,Jsonb(payload))).fetchone()[0])
                     payload["campos"]["Intruso"]=VALUES[1]
                     self.assertFalse(service.execute("SELECT orienta.contenido_completo(%s,%s)",(title,Jsonb(payload))).fetchone()[0])
+
+            prior=snapshot()
+            db.execute((folder/"005_report_context.sql").read_text(encoding="utf-8"))
+            self.assertEqual(snapshot(),prior)
+            with psycopg.connect(make_conninfo(dsn,user=role,password=password),autocommit=True) as service:
+                self.assertIsNone(read_report(service,token,terminal,report,include_context=True)[5])
+                new=create_report(service,token,terminal,sid,"ORI-04")
+                context=read_report(service,token,terminal,new["id"],include_context=True)[5]
+                self.assertEqual(context["cial"],"Z00Z00001A")
+                self.assertEqual(context["grupo"],"1A")
+                self.assertEqual(context["autor"],"orientador.demo")
+                with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                    service.execute("UPDATE orienta.informe_contexto SET datos='{}'")
+                with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                    service.execute("DELETE FROM orienta.informe_contexto")
