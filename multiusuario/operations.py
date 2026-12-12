@@ -134,3 +134,29 @@ def list_reports(conn,token,terminal_id,student_id,after=0):
             VALUES (%s,%s,%s,'LISTADO_INFORMES')""",(user,terminal_id,student_id))
         return {"items":[dict(zip(("id","titulo","estado","revision","inicio","fin","editar"),row)) for row in rows[:PAGE_SIZE]],
                 "next":rows[PAGE_SIZE-1][0] if len(rows)>PAGE_SIZE else None}
+
+REPORT_TYPES={"seguimiento":"DEMO · Seguimiento","orientacion":"DEMO · Orientación","entrevista":"DEMO · Entrevista"}
+
+def create_report(conn,token,terminal_id,student_id,kind):
+    if _cursor(student_id)==0 or not isinstance(kind,str) or kind not in REPORT_TYPES:
+        raise ValueError("Tipo de informe no válido")
+    with conn.transaction():
+        user,role=authorize(conn,token,terminal_id)
+        if role!="orientador":
+            raise PermissionError("Acceso denegado")
+        access=conn.execute("""SELECT editar FROM orienta.acceso_expediente
+            WHERE alumno_id=%s AND usuario_id=%s FOR SHARE""",(student_id,user)).fetchone()
+        if not access or not access[0]:
+            raise PermissionError("Acceso denegado")
+        course=conn.execute("""SELECT id FROM orienta.cursos_academicos
+            WHERE estado='activo' FOR SHARE""").fetchone()
+        if not course:
+            raise Conflict("No existe un curso activo")
+        if not conn.execute("""SELECT 1 FROM orienta.matriculas WHERE alumno_id=%s
+            AND curso_id=%s FOR SHARE""",(student_id,course[0])).fetchone():
+            raise Conflict("No existe matrícula en el curso activo")
+        row=conn.execute("""INSERT INTO orienta.informes(alumno_id,curso_id,autor_id,titulo)
+            VALUES (%s,%s,%s,%s) RETURNING id,revision""",(student_id,course[0],user,REPORT_TYPES[kind])).fetchone()
+        conn.execute("""INSERT INTO orienta.auditoria(usuario_id,terminal_id,accion,informe_id,alumno_id)
+            VALUES (%s,%s,'CREACION_INFORME',%s,%s)""",(user,terminal_id,row[0],student_id))
+        return {"id":row[0],"revision":row[1]}
