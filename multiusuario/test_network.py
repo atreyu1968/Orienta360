@@ -133,6 +133,17 @@ class NetworkTests(unittest.TestCase):
                 structured=a.create_report(student,"ORI-14")
                 sid=structured["id"]
                 self.assertEqual(a.read_report(sid)["titulo"],TITLES["ORI-14"])
+                snapshot=a.read_report(sid)["contexto"]
+                self.assertEqual(snapshot["grupo"],"A")
+                self.assertEqual(snapshot["autor"],"demo0")
+                self.assertEqual(snapshot["curso_inicio"],2026)
+                self.assertEqual(snapshot["origen"],"creacion")
+                self.assertIsNone(snapshot["centro"])
+                group2=db.execute("INSERT INTO orienta.grupos(curso_id,ensenanza,nivel,codigo) VALUES (%s,'ESO','1','B') RETURNING id",(year,)).fetchone()[0]
+                db.execute("UPDATE orienta.matriculas SET grupo_id=%s WHERE alumno_id=%s AND curso_id=%s",(group2,student,year))
+                self.assertEqual(b.read_report(sid)["contexto"],snapshot)
+                newer=a.create_report(student,"ORI-05")
+                self.assertEqual(a.read_report(newer["id"])["contexto"]["grupo"],"B")
                 payload=empty_payload("ORI-14")
                 key=next(iter(payload["campos"]))
                 payload["campos"][key]=VALUES[1]
@@ -163,6 +174,7 @@ class NetworkTests(unittest.TestCase):
                     a.finalize_report(sid,4)
                 self.assertEqual(a.finalize_report(sid,5),{"revision":6,"estado":"revisado"})
                 self.assertEqual(b.read_report(sid)["contenido"],full)
+                self.assertEqual(b.read_report(sid)["contexto"],snapshot)
                 self.assertEqual(b.report_history(sid)["items"][-1]["estado"],"revisado")
                 with self.assertRaises(RevisionConflict):
                     b.save_report(sid,6,payload)
