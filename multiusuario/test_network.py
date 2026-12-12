@@ -111,6 +111,24 @@ class NetworkTests(unittest.TestCase):
                 with self.assertRaises(PermissionError):
                     b.restore_revision(created["id"],2,3)
                 db.execute("UPDATE orienta.acceso_expediente SET editar=true WHERE alumno_id=%s AND usuario_id=%s",(student,ids[1]))
+                with self.assertRaises(PermissionError):
+                    b.finalize_report(created["id"],3)
+                with self.assertRaises(RevisionConflict):
+                    a.finalize_report(created["id"],3)
+                self.assertEqual(a.save_report(created["id"],3,{"demo":"B"})["revision"],4)
+                with self.assertRaises(RevisionConflict):
+                    a.finalize_report(created["id"],3)
+                self.assertEqual(a.finalize_report(created["id"],4),{"revision":5,"estado":"revisado"})
+                for actor in (a,b):
+                    with self.assertRaises(RevisionConflict):
+                        actor.save_report(created["id"],5,{"demo":"C"})
+                    with self.assertRaises(RevisionConflict):
+                        actor.restore_revision(created["id"],2,5)
+                self.assertEqual(b.read_report(created["id"])["estado"],"revisado")
+                self.assertEqual(b.report_history(created["id"])["items"][-1]["revision"],5)
+                self.assertEqual(b.report_history(created["id"])["items"][-1]["estado"],"revisado")
+                with self.assertRaises(psycopg.errors.CheckViolation):
+                    db.execute("UPDATE orienta.informes SET estado='borrador',revision=revision+1 WHERE id=%s",(created["id"],))
                 old=b.token
                 b.token=a.token
                 with self.assertRaises(PermissionError):
