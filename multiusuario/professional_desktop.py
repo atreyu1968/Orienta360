@@ -5,6 +5,7 @@ import time
 import tkinter as tk
 from tkinter import ttk,messagebox
 from client import RevisionConflict
+from document_library_ui import open_library
 
 def open_desktop(parent,client):
     win=tk.Toplevel(parent)
@@ -117,6 +118,7 @@ def open_desktop(parent,client):
         status.set("Sesión iniciada: "+user)
         bar=ttk.Frame(body)
         bar.pack(fill="x",pady=4)
+        ttk.Button(bar,text="Biblioteca documental",command=lambda:open_library(win)).pack(side="right")
         panes=ttk.Panedwindow(body,orient="horizontal")
         panes.pack(fill="both",expand=True)
         left,right=ttk.Frame(panes,padding=6),ttk.Frame(panes,padding=6)
