@@ -16,7 +16,7 @@ foreach ($name in @($pg,$api)) {
 if ((Test-Path -LiteralPath $root) -or (Test-Path -LiteralPath $program)) { throw 'Instalación previa: no tocar' }
 $project=Split-Path -Parent $PSScriptRoot
 $exe=Join-Path $project 'release\Orienta360-0.40-Server-DEMO-x64-Setup.exe'
-$report=[ordered]@{ installation=$false; auto_start=$false; loopback_only=$false; authenticated=$false; service_restart=$false; retained_credentials=$false; duplicate_refused=$false; initial_backup=$false; scheduled_backup=$false }
+$report=[ordered]@{ installation=$false; auto_start=$false; loopback_only=$false; authenticated=$false; service_restart=$false; retained_credentials=$false; duplicate_refused=$false; initial_backup=$false; scheduled_backup=$false; lan_invalid_refused=$false }
 $phase='install'
 function Check-Services {
     foreach ($name in @($pg,$api)) {
@@ -81,6 +81,20 @@ try {
     $info=Get-ScheduledTaskInfo -TaskName 'Orienta360-Backup-DEMO' -TaskPath '\'
     if ($count -le $beforeCount -or $state -eq 'Running' -or $info.LastTaskResult -ne 0) { throw 'Tarea de copia no verificada' }
     $report.scheduled_backup=$true
+    $phase='lan-preflight-negative'
+    $lanScript=Join-Path $program 'windows\enable-lan.ps1'
+    # Never change the network profile of a hosted runner.
+    # An unassigned documentation address must be rejected before mutation.
+    $rejected=$false
+    try { & $lanScript -Address '192.0.2.10' -Subnet '192.0.2.0/24' }
+    catch { $rejected=$true }
+    if (-not $rejected) { throw 'LAN no autorizada aceptada' }
+    if ((Test-Path -LiteralPath (Join-Path $root 'Runtime\network.json')) -or
+        (Test-Path -LiteralPath (Join-Path $root 'Configuration\lan-stage')) -or
+        (Get-NetFirewallRule -Name 'Orienta360-HTTPS-LAN-DEMO' -ErrorAction SilentlyContinue)) { throw 'La prueba negativa modificó la instalación' }
+    Check-Services
+    Smoke
+    $report.lan_invalid_refused=$true
     $phase='duplicate'
     $proc=Start-Process -FilePath $exe -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' -Wait -PassThru
     if ($proc.ExitCode -eq 0) { throw 'Instalación duplicada no rechazada' }
