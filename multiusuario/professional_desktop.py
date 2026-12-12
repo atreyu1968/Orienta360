@@ -3,9 +3,10 @@ import queue
 import threading
 import time
 import tkinter as tk
-from tkinter import ttk,messagebox
+from tkinter import ttk,messagebox,filedialog
 from client import RevisionConflict
 from document_library_ui import open_library
+from report_export import preview as document_preview, export_file, FORMATS
 from structured_reports import TITLES,BY_TITLE,VALUES,empty_payload,validate_payload,TEMPLATES,AUX_TEMPLATES,PREVIOUS_REQUIRED,PREVIOUS_TYPES,field_values
 
 def open_desktop(parent,client):
@@ -433,6 +434,60 @@ def open_desktop(parent,client):
                             run(lambda:client.report_history(rid,page["next"]),lambda data:show_history(current,data))
                     ttk.Button(actions,text="Más revisiones",command=next_page).pack(side="right")
             run(fetch,display)
+        def preview_selected():
+            selection=reports.selection()
+            if busy or not selection:
+                return
+            rid=int(selection[0])
+            if reports.set(selection[0],"state")!="revisado":
+                messagebox.showwarning("Orienta360","La exportación requiere un informe revisado.",parent=win)
+                return
+            def display(data):
+                reset_editor()
+                try:
+                    document=document_preview(data)
+                except (ValueError,KeyError):
+                    detail.configure(text="No se puede exportar: falta identificación histórica o el contenido es incompatible.")
+                    return
+                detail.configure(text=f"Vista previa textual · Informe {rid} · Revisión {data['revision']}")
+                panel=ttk.Frame(editor)
+                panel.pack(fill="x")
+                view=tk.Text(panel,height=9,wrap="word")
+                scrollbar=ttk.Scrollbar(panel,command=view.yview)
+                view.configure(yscrollcommand=scrollbar.set)
+                scrollbar.pack(side="right",fill="y")
+                view.pack(side="left",fill="both",expand=True)
+                view.insert("1.0",document)
+                view.configure(state="disabled")
+                actions=ttk.Frame(editor)
+                actions.pack(fill="x",pady=4)
+                def save_document(fmt):
+                    if busy:
+                        return
+                    if not messagebox.askyesno("Exportación local","Se guardará un documento DEMO sin cifrar. Elija una carpeta local autorizada, no compartida ni sincronizada. Continuar?",parent=win):
+                        return
+                    destination=filedialog.asksaveasfilename(parent=win,defaultextension="."+fmt,
+                        filetypes=[(fmt.upper(),"*."+fmt)],initialfile=f"Orienta360-DEMO-{rid}-R{data['revision']}.{fmt}",confirmoverwrite=False)
+                    if not destination:
+                        return
+                    if not messagebox.askyesno("Confirmar exportación","Exportar exactamente esta revisión? No se sobrescriben archivos existentes.",parent=win):
+                        return
+                    def generate():
+                        report=client.authorize_export(rid,data["revision"],fmt)
+                        try:
+                            export_file(report,fmt,destination)
+                            return True
+                        except (OSError,ValueError):
+                            return False
+                    def finished(ok):
+                        if ok:
+                            messagebox.showinfo("Orienta360","Documento guardado. Custodie la copia local.",parent=win)
+                        else:
+                            messagebox.showerror("Orienta360","No se pudo guardar. Revise la ruta y use un nombre nuevo.",parent=win)
+                    run(generate,finished,conflict)
+                for fmt in FORMATS:
+                    ttk.Button(actions,text=fmt.upper(),command=lambda f=fmt:save_document(f)).pack(side="left",padx=3)
+            run(lambda:client.read_report(rid),display)
         def page_students():
             if next_students is not None:
                 run(lambda:client.list_expedients(next_students),show_students)
@@ -441,7 +496,7 @@ def open_desktop(parent,client):
                 run(lambda:client.list_reports(current_student,next_reports),show_reports)
         for frame,label,action in ((bar,"Actualizar",lambda:run(client.list_expedients,show_students)),
             (bar,"Cerrar sesión",lambda:lock("Sesión cerrada.")),(left,"Abrir expediente",load_selected),
-            (left,"Página siguiente",page_students),(right,"Nuevo informe",create),(right,"Consultar informe",read_selected),(right,"Historial de versiones",history),(right,"Página siguiente",page_reports)):
+            (left,"Página siguiente",page_students),(right,"Nuevo informe",create),(right,"Consultar informe",read_selected),(right,"Historial de versiones",history),(right,"Previsualizar y exportar",preview_selected),(right,"Página siguiente",page_reports)):
             b=ttk.Button(frame,text=label,command=action)
             b.pack(side="left",padx=3) if frame==bar else b.pack(fill="x",pady=2)
             controls.append(b)
