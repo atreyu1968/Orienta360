@@ -127,13 +127,14 @@ def list_reports(conn,token,terminal_id,student_id,after=0):
         if access is None:
             raise PermissionError("Acceso denegado")
         rows=conn.execute("""SELECT i.id,i.titulo,i.estado,i.revision,c.inicio,c.fin,
-            (%s AND i.estado='borrador' AND c.estado<>'cerrado') AS editable
+            (%s AND i.estado='borrador' AND c.estado<>'cerrado') AS editable,
+            (i.autor_id=%s AND %s AND i.estado='borrador' AND c.estado='activo') AS validable
             FROM orienta.informes i JOIN orienta.cursos_academicos c ON c.id=i.curso_id
             WHERE i.alumno_id=%s AND i.id>%s ORDER BY i.id LIMIT %s""",
-            (access[0],student_id,after,PAGE_SIZE+1)).fetchall()
+            (access[0],user,access[0],student_id,after,PAGE_SIZE+1)).fetchall()
         conn.execute("""INSERT INTO orienta.auditoria(usuario_id,terminal_id,alumno_id,accion)
             VALUES (%s,%s,%s,'LISTADO_INFORMES')""",(user,terminal_id,student_id))
-        return {"items":[dict(zip(("id","titulo","estado","revision","inicio","fin","editar"),row)) for row in rows[:PAGE_SIZE]],
+        return {"items":[dict(zip(("id","titulo","estado","revision","inicio","fin","editar","validar"),row)) for row in rows[:PAGE_SIZE]],
                 "next":rows[PAGE_SIZE-1][0] if len(rows)>PAGE_SIZE else None}
 
 REPORT_TYPES={"seguimiento":"DEMO · Seguimiento","orientacion":"DEMO · Orientación","entrevista":"DEMO · Entrevista"}
