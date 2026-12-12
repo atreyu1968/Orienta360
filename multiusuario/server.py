@@ -98,8 +98,8 @@ class Handler(BaseHTTPRequestHandler):
                         result=dict(zip(("id","titulo","contenido","revision","estado"),row))
                     elif self.path=="/v1/informe/guardar":
                         content=data["contenido"]
-                        # Único contenido sintético permitido en esta demostración.
-                        if not isinstance(content,dict) or set(content)!={"demo"} or content["demo"] not in ("A","B","C"):
+                        # Validación del contenido según el modelo persistido, en operations.
+                        if not isinstance(content,dict) or not content:
                             raise ValueError()
                         result={"revision":update_report(conn,token,terminal,int(data["id"]),int(data["revision"]),content)}
                     elif self.path=="/v1/logout":
