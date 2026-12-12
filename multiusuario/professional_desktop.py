@@ -243,16 +243,33 @@ def open_desktop(parent,client):
                         detail.configure(text=f"Formulario guardado · Revisión {result['revision']}")
                     run(lambda:client.save_report(rid,rev,content),saved,conflict)
                 ttk.Button(editor,text="Guardar formulario",command=store).pack(anchor="e",pady=4)
-                ttk.Label(editor,text="Cierre definitivo del modelo estructurado pendiente.").pack(anchor="w")
+                if finalize_permissions.get(rid):
+                    def close_structured():
+                        if busy:
+                            return
+                        content={"modelo":code,"version":1,"campos":{k:v.get() for k,v in variables.items()}}
+                        try:
+                            validate_payload(data["titulo"],content,complete=True)
+                        except ValueError:
+                            messagebox.showwarning("Orienta360","Complete todos los apartados antes de validar.",parent=win)
+                            return
+                        if content!=data["contenido"]:
+                            messagebox.showwarning("Orienta360","Guarde y vuelva a abrir el formulario antes de validar.",parent=win)
+                            return
+                        close_saved(rid,rev)
+                    ttk.Button(editor,text="Validar y cerrar",command=close_structured).pack(anchor="e",pady=4)
         def finalize(data):
             if busy or loaded!=(data["id"],data["revision"]):
                 return
             if draft.get()!=data["contenido"].get("demo"):
                 messagebox.showwarning("Orienta360","Guarde los cambios antes de validar.",parent=win)
                 return
+            close_saved(*loaded)
+        def close_saved(rid,rev):
+            if busy:
+                return
             if not messagebox.askyesno("Validación interna","Cerrar definitivamente esta revisión guardada? No podrá editarse ni recuperar versiones sobre este informe. No equivale a firma electrónica.",parent=win):
                 return
-            rid,rev=loaded
             def completed(result):
                 reset_editor()
                 report_permissions[rid]=False
