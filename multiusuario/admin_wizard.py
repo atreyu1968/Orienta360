@@ -19,6 +19,7 @@ from academic_admin_wizard import open_academic
 from backup_wizard import open_backups
 from network_policy import load_policy
 from lan_wizard import open_lan
+from institution_wizard import open_centre
 
 def main():
     if os.name!="nt" or not ctypes.windll.shell32.IsUserAnAdmin():
@@ -117,6 +118,7 @@ def main():
     ttk.Button(bar,text="Cursos y alumnado",command=lambda:guarded(lambda:open_academic(window,connect))).pack(side="right",padx=4)
     ttk.Button(frame,text="Copias de seguridad",command=lambda:guarded(lambda:open_backups(window,root))).pack(fill="x",pady=4)
     ttk.Button(frame,text="Configuración de red local",command=lambda:guarded(lambda:open_lan(window,root))).pack(fill="x",pady=4)
+    ttk.Button(frame,text="Configuración institucional",command=lambda:guarded(lambda:open_centre(window,connect))).pack(fill="x",pady=4)
     guarded(refresh)
     window.mainloop()
     return 0
