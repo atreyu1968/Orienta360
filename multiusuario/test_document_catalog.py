@@ -56,13 +56,13 @@ class DocumentCatalogTests(unittest.TestCase):
         self.assertIn("Sin valorar",options("AUX-REF-PDC","Último nivel adecuado CCL"))
 
     def test_structured_payloads(self):
-        from structured_reports import TITLES,empty_payload,validate_payload,VALUES
+        from structured_reports import TITLES,empty_payload,validate_payload,VALUES,field_values
         for code,title in TITLES.items():
             content=empty_payload(code)
             validate_payload(title,content)
             with self.assertRaises(ValueError):
                 validate_payload(title,content,complete=True)
-            content["campos"]={k:VALUES[1] for k in content["campos"]}
+            content["campos"]={k:field_values(code,k)[1] for k in content["campos"]}
             validate_payload(title,content,complete=True)
             content["version"]=True
             with self.assertRaises(ValueError):
