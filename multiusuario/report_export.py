@@ -3,6 +3,7 @@ from pathlib import Path
 from structured_reports import BY_TITLE,TEMPLATES,validate_payload,AUX_TEMPLATES
 from aux_documents import metadata
 from document_renderer import render_document
+from branding import historical_logos
 
 FORMATS=("pdf","docx","odt")
 
@@ -42,7 +43,9 @@ def preview(report):
 def document_bytes(report,fmt):
     if fmt not in FORMATS:
         raise ValueError("Formato no permitido")
-    data=render_document(report["titulo"],sections(report),fmt)
+    rows=sections(report)
+    logos=historical_logos(report["contexto"])
+    data=render_document(report["titulo"],rows,fmt,logos)
     if not data or len(data)>16*1024*1024:
         raise ValueError("Documento fuera de tamaño permitido")
     return data
