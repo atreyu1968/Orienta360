@@ -90,3 +90,47 @@ def end_session(conn, token, terminal_id):
         conn.execute("""UPDATE orienta.sesiones SET revocada=now()
             WHERE token_hash=%s AND terminal_id=%s AND revocada IS NULL""",
             (token_hash(token),terminal_id))
+
+PAGE_SIZE=100
+
+def _cursor(value):
+    if type(value) is not int or not 0<=value<=9223372036854775807:
+        raise ValueError("Cursor incorrecto")
+    return value
+
+def list_expedients(conn,token,terminal_id,after=0):
+    after=_cursor(after)
+    with conn.transaction():
+        user,role=authorize(conn,token,terminal_id)
+        if role!="orientador":
+            raise PermissionError("Acceso denegado")
+        rows=conn.execute("""SELECT p.id,p.cial,p.nombre,p.apellidos,a.editar
+            FROM orienta.acceso_expediente a JOIN orienta.alumnado p ON p.id=a.alumno_id
+            WHERE a.usuario_id=%s AND p.id>%s ORDER BY p.id LIMIT %s FOR SHARE OF a""",
+            (user,after,PAGE_SIZE+1)).fetchall()
+        conn.execute("""INSERT INTO orienta.auditoria(usuario_id,terminal_id,accion)
+            VALUES (%s,%s,'LISTADO_EXPEDIENTES')""",(user,terminal_id))
+        return {"items":[dict(zip(("id","cial","nombre","apellidos","editar"),row)) for row in rows[:PAGE_SIZE]],
+                "next":rows[PAGE_SIZE-1][0] if len(rows)>PAGE_SIZE else None}
+
+def list_reports(conn,token,terminal_id,student_id,after=0):
+    after=_cursor(after)
+    if _cursor(student_id)==0:
+        raise ValueError("Expediente no válido")
+    with conn.transaction():
+        user,role=authorize(conn,token,terminal_id)
+        if role!="orientador":
+            raise PermissionError("Acceso denegado")
+        access=conn.execute("""SELECT editar FROM orienta.acceso_expediente
+            WHERE alumno_id=%s AND usuario_id=%s FOR SHARE""",(student_id,user)).fetchone()
+        if access is None:
+            raise PermissionError("Acceso denegado")
+        rows=conn.execute("""SELECT i.id,i.titulo,i.estado,i.revision,c.inicio,c.fin,
+            (%s AND i.estado='borrador' AND c.estado<>'cerrado') AS editable
+            FROM orienta.informes i JOIN orienta.cursos_academicos c ON c.id=i.curso_id
+            WHERE i.alumno_id=%s AND i.id>%s ORDER BY i.id LIMIT %s""",
+            (access[0],student_id,after,PAGE_SIZE+1)).fetchall()
+        conn.execute("""INSERT INTO orienta.auditoria(usuario_id,terminal_id,alumno_id,accion)
+            VALUES (%s,%s,%s,'LISTADO_INFORMES')""",(user,terminal_id,student_id))
+        return {"items":[dict(zip(("id","titulo","estado","revision","inicio","fin","editar"),row)) for row in rows[:PAGE_SIZE]],
+                "next":rows[PAGE_SIZE-1][0] if len(rows)>PAGE_SIZE else None}
