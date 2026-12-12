@@ -213,3 +213,30 @@ def restore_revision(conn,token,terminal_id,report_id,source_revision,expected_r
             VALUES (%s,%s,%s,%s)""",(user,terminal_id,report_id,
             f"RECUPERACION_REVISION_{source_revision}_COMO_{revision}"))
         return {"revision":revision,"origen":source_revision}
+
+def finalize_report(conn,token,terminal_id,report_id,expected_revision):
+    """Validación interna DEMO, no equivale a firma electrónica."""
+    if _cursor(report_id)==0 or _cursor(expected_revision)==0:
+        raise ValueError("Informe o revisión incorrectos")
+    with conn.transaction():
+        user,role=authorize(conn,token,terminal_id)
+        if role!="orientador":
+            raise PermissionError("Acceso denegado")
+        permitted=conn.execute("""SELECT a.editar,c.estado,i.autor_id
+            FROM orienta.acceso_expediente a JOIN orienta.informes i ON i.alumno_id=a.alumno_id
+            JOIN orienta.cursos_academicos c ON c.id=i.curso_id
+            WHERE i.id=%s AND a.usuario_id=%s FOR SHARE OF a,c""",(report_id,user)).fetchone()
+        if not permitted or not permitted[0] or permitted[2]!=user:
+            raise PermissionError("Solo el autor con permiso de edición puede validar")
+        if permitted[1]!="activo":
+            raise Conflict("El curso debe estar activo")
+        conn.execute("SELECT set_config('orienta.editor_id',%s,true),set_config('orienta.terminal_id',%s,true)",(str(user),str(terminal_id)))
+        row=conn.execute("""UPDATE orienta.informes SET estado='revisado',revision=revision+1,modificado=now()
+            WHERE id=%s AND revision=%s AND estado='borrador'
+              AND contenido IN ('{"demo":"A"}'::jsonb,'{"demo":"B"}'::jsonb,'{"demo":"C"}'::jsonb)
+            RETURNING revision""",(report_id,expected_revision)).fetchone()
+        if not row:
+            raise Conflict("Informe vacío, revisado o desactualizado")
+        conn.execute("""INSERT INTO orienta.auditoria(usuario_id,terminal_id,informe_id,accion)
+            VALUES (%s,%s,%s,'VALIDACION_INTERNA')""",(user,terminal_id,report_id))
+        return {"revision":row[0],"estado":"revisado"}
