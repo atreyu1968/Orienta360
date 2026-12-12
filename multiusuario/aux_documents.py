@@ -50,3 +50,24 @@ def validate(code,values,review=False):
             raise ValueError("Complete los campos requeridos.")
 def options(code,key):
     return (ori.choices(code,key) if code in ori.MODELS else ()) or CHOICES.get(key,())
+
+def definitions():
+    """Inventario independiente de expedientes. No autoriza cumplimentación."""
+    rows=[]
+    for code,(title,fields) in MODELS.items():
+        meta=metadata(code)
+        category=("Evaluación psicopedagógica" if code in psi.MODELS or code==ori.FAM else
+                  "Orientación académica" if code in ori.CO else
+                  "EOEP" if code.startswith("AUX-EOEP") or code in ori.REFS else "Diversidad")
+        rows.append(dict(id=code,name=title,category=category,kind="Guía auxiliar no oficial",
+            source=meta["url"],review=meta["estado"]+" · "+meta["curso_fuente"],
+            fields=fields,anexo=meta["anexo"],cotejo=meta["cotejo"]))
+    return rows
+
+def validate_definition(code,values,review=False):
+    """Reglas de formulario recuperadas; no sustituyen contexto académico ni autorización."""
+    if code not in MODELS or not isinstance(values,dict) or set(values)!=set(MODELS[code][1]):
+        raise ValueError("Campos incompatibles")
+    if any(not isinstance(v,str) or len(v)>4000 for v in values.values()):
+        raise ValueError("Valor incompatible")
+    validate(code,values,review)
