@@ -197,6 +197,25 @@ class NetworkTests(unittest.TestCase):
                 form["campos"]={k:field_values("AUX-PSI-FAMILIA",k)[1] for k in form["campos"]}
                 a.save_report(act["id"],1,form)
                 self.assertEqual(a.finalize_report(act["id"],2)["estado"],"revisado")
+                with self.assertRaises(RevisionConflict):
+                    a.create_report(student,"AUX-CO-2")
+                second_level=db.execute("INSERT INTO orienta.grupos(curso_id,ensenanza,nivel,codigo) VALUES (%s,'ESO','2','C') RETURNING id",(year,)).fetchone()[0]
+                db.execute("UPDATE orienta.matriculas SET grupo_id=%s WHERE alumno_id=%s AND curso_id=%s",(second_level,student,year))
+                for code in ("AUX-EOEP-VIII","AUX-DIV-3A","AUX-DIV-3B","AUX-DIV-3C","AUX-CO-2","AUX-CO-FIN","AUX-REF-ESO","AUX-REF-PDC"):
+                    doc=a.create_report(student,code)
+                    form=empty_payload(code)
+                    form["campos"]={k:field_values(code,k)[1] for k in form["campos"]}
+                    a.save_report(doc["id"],1,form)
+                    self.assertEqual(a.finalize_report(doc["id"],2)["estado"],"revisado",code)
+                with self.assertRaises(RevisionConflict):
+                    a.create_report(student,"AUX-CO-3")
+                third_level=db.execute("INSERT INTO orienta.grupos(curso_id,ensenanza,nivel,codigo) VALUES (%s,'ESO','3','D') RETURNING id",(year,)).fetchone()[0]
+                db.execute("UPDATE orienta.matriculas SET grupo_id=%s WHERE alumno_id=%s AND curso_id=%s",(third_level,student,year))
+                doc=a.create_report(student,"AUX-CO-3")
+                form=empty_payload("AUX-CO-3")
+                form["campos"]={k:field_values("AUX-CO-3",k)[1] for k in form["campos"]}
+                a.save_report(doc["id"],1,form)
+                self.assertEqual(a.finalize_report(doc["id"],2)["estado"],"revisado")
                 old=b.token
                 b.token=a.token
                 with self.assertRaises(PermissionError):
