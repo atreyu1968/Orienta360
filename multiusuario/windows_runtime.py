@@ -9,6 +9,7 @@ import psycopg
 from psycopg.conninfo import conninfo_to_dict
 from windows_bootstrap import dpapi
 from server import Server,Handler
+from network_policy import load_policy,validate_certificate
 
 def create_server(runtime):
     runtime=Path(runtime)
@@ -19,13 +20,16 @@ def create_server(runtime):
     with psycopg.connect(dsn,autocommit=True) as db:
         if db.execute("SELECT rolsuper FROM pg_roles WHERE rolname=current_user").fetchone()[0]:
             raise PermissionError("Cuenta superusuario no permitida")
+    policy=load_policy(runtime/"network.json")
+    validate_certificate(policy,(runtime/"server.pem").read_bytes())
     context=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.minimum_version=ssl.TLSVersion.TLSv1_2
     context.load_cert_chain(str(runtime/"server.pem"),str(runtime/"server.key"))
     context.load_verify_locations(cafile=str(runtime/"ca.pem"))
     context.verify_mode=ssl.CERT_REQUIRED
-    # Fase de pruebas: no escuchar todavía en LAN.
-    server=Server(("127.0.0.1",8443),Handler)
+    # Sin política explícita se mantiene loopback. Nunca escuchar en comodín.
+    server=Server((policy.bind,8443),Handler)
+    server.network_policy=policy
     server.dsn=dsn
     try:
         server.socket=context.wrap_socket(server.socket,server_side=True,do_handshake_on_connect=False)
