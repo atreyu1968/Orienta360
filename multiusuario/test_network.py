@@ -147,9 +147,27 @@ class NetworkTests(unittest.TestCase):
                 self.assertEqual(b.read_report(sid)["revision"],2)
                 self.assertEqual(a.restore_revision(sid,1,2),{"revision":3,"origen":1})
                 self.assertEqual(a.read_report(sid)["contenido"],{})
-                # No se habilita el cierre de modelos estructurados todavía.
                 with self.assertRaises(RevisionConflict):
                     a.finalize_report(sid,3)
+                self.assertEqual(a.save_report(sid,3,payload)["revision"],4)
+                with self.assertRaises(RevisionConflict):
+                    a.finalize_report(sid,4)
+                with self.assertRaises(psycopg.errors.CheckViolation):
+                    db.execute("UPDATE orienta.informes SET estado='revisado',revision=revision+1 WHERE id=%s",(sid,))
+                full=empty_payload("ORI-14")
+                full["campos"]={k:VALUES[1] for k in full["campos"]}
+                self.assertEqual(a.save_report(sid,4,full)["revision"],5)
+                with self.assertRaises(PermissionError):
+                    b.finalize_report(sid,5)
+                with self.assertRaises(RevisionConflict):
+                    a.finalize_report(sid,4)
+                self.assertEqual(a.finalize_report(sid,5),{"revision":6,"estado":"revisado"})
+                self.assertEqual(b.read_report(sid)["contenido"],full)
+                self.assertEqual(b.report_history(sid)["items"][-1]["estado"],"revisado")
+                with self.assertRaises(RevisionConflict):
+                    b.save_report(sid,6,payload)
+                with self.assertRaises(RevisionConflict):
+                    a.restore_revision(sid,2,6)
                 old=b.token
                 b.token=a.token
                 with self.assertRaises(PermissionError):
