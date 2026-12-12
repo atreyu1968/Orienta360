@@ -71,3 +71,46 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(fit_rect((800,600),(1200,1600)),(0,350,1200,1250))
         with self.assertRaises(ValueError):
             fit_rect((0,100),(500,500))
+
+    def test_branding(self):
+        import base64,hashlib
+        from io import BytesIO
+        from PIL import Image
+        from branding import normalize,historical_logos,SIZE
+        from document_renderer import render_document
+        buf=BytesIO()
+        Image.new("RGB",(300,100),"#24496c").save(buf,format="PNG")
+        logo=normalize(buf.getvalue())
+        with Image.open(BytesIO(logo)) as im:
+            self.assertEqual(im.size,SIZE)
+        ctx={"logo_gobierno":base64.b64encode(logo).decode(),
+             "logo_gobierno_sha256":hashlib.sha256(logo).hexdigest(),
+             "logo_centro":base64.b64encode(logo).decode(),
+             "logo_centro_sha256":hashlib.sha256(logo).hexdigest()}
+        logos=historical_logos(ctx)
+        self.assertEqual(set(logos),{"gobierno","centro"})
+        with self.assertRaises(ValueError):
+            historical_logos(dict(ctx,logo_centro_sha256="0"*64))
+        self.assertEqual(historical_logos({}),{})
+        for fmt in FORMATS:
+            data=render_document("Informe DEMO",[(f"Apartado {i}","Contenido ficticio") for i in range(35)],fmt,logos)
+            if fmt=="pdf":
+                with MemoryPDF(data) as doc:
+                    self.assertGreater(doc.count,1)
+                    for i in range(doc.count):
+                        page=doc.image(i)
+                        try:
+                            # Logo azul en el encabezado, en ambas páginas.
+                            self.assertEqual(page.getpixel((95,42)),(36,73,108))
+                        finally:
+                            page.close()
+            else:
+                with ZipFile(BytesIO(data)) as archive:
+                    if fmt=="docx":
+                        self.assertTrue(any(x.startswith("word/media/") for x in archive.namelist()))
+                        self.assertEqual(archive.read("word/header1.xml").count(b"<w:drawing>"),2)
+                    else:
+                        self.assertEqual(archive.read("Pictures/gobierno.png"),logo)
+                        self.assertEqual(archive.read("Pictures/centro.png"),logo)
+                        ElementTree.fromstring(archive.read("styles.xml"))
+                        self.assertIn(b"Pictures/centro.png",archive.read("META-INF/manifest.xml"))
