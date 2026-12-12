@@ -214,6 +214,8 @@ CREATE TABLE centro_config (
  codigo text NOT NULL CHECK(codigo ~ '^DEMO-[0-9]{4,8}$'),
  municipio text NOT NULL CHECK(municipio LIKE 'FICTICIO %' AND length(municipio) BETWEEN 10 AND 100),
  eoep text NOT NULL CHECK(eoep='' OR (eoep LIKE 'FICTICIO %' AND length(eoep) BETWEEN 10 AND 100)),
+ logo_gobierno bytea CHECK(logo_gobierno IS NULL OR octet_length(logo_gobierno) BETWEEN 1 AND 65536),
+ logo_centro bytea CHECK(logo_centro IS NULL OR octet_length(logo_centro) BETWEEN 1 AND 65536),
  revision bigint NOT NULL DEFAULT 1 CHECK(revision>0)
 );
 CREATE TABLE perfil_profesional (
@@ -247,7 +249,11 @@ BEGIN
    'ensenanza',g.ensenanza,'nivel',g.nivel,'grupo',g.codigo,
    'grupo_id',g.id,'autor',u.login,'centro',cc.denominacion,
    'centro_codigo',cc.codigo,'municipio',cc.municipio,'eoep',cc.eoep,
-   'centro_revision',cc.revision,'profesional_nombre',pp.nombre,
+   'centro_revision',cc.revision,
+   'logo_gobierno',replace(encode(cc.logo_gobierno,'base64'),chr(10),''),
+   'logo_gobierno_sha256',encode(sha256(cc.logo_gobierno),'hex'),
+   'logo_centro',replace(encode(cc.logo_centro,'base64'),chr(10),''),
+   'logo_centro_sha256',encode(sha256(cc.logo_centro),'hex'),'profesional_nombre',pp.nombre,
    'profesional_cargo',pp.cargo,'profesional_revision',pp.revision,
    'capturado',NEW.modificado,'origen','creacion','informe_previo',previo)
  FROM orienta.alumnado a
