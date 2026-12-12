@@ -161,7 +161,9 @@ class MigrationTests(unittest.TestCase):
             db.execute((folder/"007_psychology.sql").read_text(encoding="utf-8"))
             self.assertEqual(snapshot(),prior)
             with psycopg.connect(make_conninfo(dsn,user=role,password=password),autocommit=True) as service:
-                for code,title in TITLES.items():
+                from structured_reports import PSYCHOLOGY_TYPES
+                for code in (*INTERNAL_TEMPLATES,*PSYCHOLOGY_TYPES):
+                    title=TITLES[code]
                     payload=empty_payload(code)
                     self.assertFalse(service.execute("SELECT orienta.contenido_completo(%s,%s)",(title,Jsonb(payload))).fetchone()[0])
                     payload["campos"]={k:field_values(code,k)[1] for k in payload["campos"]}
@@ -176,3 +178,23 @@ class MigrationTests(unittest.TestCase):
                 linked=create_report(service,token,terminal,sid,"AUX-PSI-ACT",first["id"])
                 source=read_report(service,token,terminal,linked["id"],include_context=True)[5]["informe_previo"]
                 self.assertEqual((source["id"],source["revision"],source["inicial_id"]),(first["id"],3,first["id"]))
+
+            prior=snapshot()
+            db.execute((folder/"008_auxiliary_reports.sql").read_text(encoding="utf-8"))
+            self.assertEqual(snapshot(),prior)
+            with psycopg.connect(make_conninfo(dsn,user=role,password=password),autocommit=True) as service:
+                for code,title in TITLES.items():
+                    payload=empty_payload(code)
+                    self.assertFalse(service.execute("SELECT orienta.contenido_completo(%s,%s)",(title,Jsonb(payload))).fetchone()[0],code)
+                    payload["campos"]={k:field_values(code,k)[1] for k in payload["campos"]}
+                    self.assertTrue(service.execute("SELECT orienta.contenido_completo(%s,%s)",(title,Jsonb(payload))).fetchone()[0],code)
+                with self.assertRaises(Conflict):
+                    create_report(service,token,terminal,sid,"AUX-CO-2")
+                consent=create_report(service,token,terminal,sid,"AUX-EOEP-VIII")
+                payload=empty_payload("AUX-EOEP-VIII")
+                payload["campos"]={k:field_values("AUX-EOEP-VIII",k)[1] for k in payload["campos"]}
+                payload["campos"]["Responsable legal 2 (ficticio)"]=""
+                self.assertFalse(service.execute("SELECT orienta.contenido_completo(%s,%s)",(TITLES["AUX-EOEP-VIII"],Jsonb(payload))).fetchone()[0])
+                payload["campos"]["DNI de prueba 2"]=""
+                update_report(service,token,terminal,consent["id"],1,payload)
+                self.assertEqual(finalize_report(service,token,terminal,consent["id"],2)["estado"],"revisado")
