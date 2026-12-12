@@ -4,6 +4,7 @@ import threading
 import time
 import tkinter as tk
 from tkinter import ttk,messagebox
+from client import RevisionConflict
 
 def open_desktop(parent,client):
     win=tk.Toplevel(parent)
@@ -41,7 +42,7 @@ def open_desktop(parent,client):
         for control in controls:
             if control.winfo_exists():
                 control.configure(state="disabled" if value else "normal")
-    def run(action,done):
+    def run(action,done,on_conflict=None):
         if busy:
             return
         set_busy(True)
@@ -49,6 +50,8 @@ def open_desktop(parent,client):
         def worker():
             try:
                 results.put((True,action()))
+            except RevisionConflict:
+                results.put((None,None))
             except Exception:
                 results.put((False,None))
         def poll():
@@ -63,6 +66,8 @@ def open_desktop(parent,client):
             if ok:
                 activity()
                 done(value)
+            elif ok is None and on_conflict is not None:
+                on_conflict()
             else:
                 lock("Acceso no disponible. Inicie sesión nuevamente.")
         threading.Thread(target=worker,daemon=True).start()
@@ -129,6 +134,18 @@ def open_desktop(parent,client):
             tree.pack(fill="both",expand=True)
         detail=ttk.Label(right,text="",wraplength=480)
         detail.pack(fill="x",pady=8)
+        editor=ttk.Frame(right)
+        editor.pack(fill="x",pady=4)
+        draft=tk.StringVar(win,value="A")
+        loaded=None
+        report_permissions={}
+        student_permissions={}
+        def reset_editor():
+            nonlocal loaded
+            loaded=None
+            draft.set("A")
+            for widget in editor.winfo_children():
+                widget.destroy()
         next_students=None
         next_reports=None
         current_student=None
@@ -140,16 +157,22 @@ def open_desktop(parent,client):
             nonlocal next_students,current_student,next_reports
             clear(students)
             clear(reports)
+            reset_editor()
+            student_permissions.clear()
             detail.configure(text="")
             current_student=next_reports=None
             for item in data["items"]:
+                student_permissions[item["id"]]=item["editar"]
                 students.insert("","end",iid=str(item["id"]),values=(item["cial"] or "",item["nombre"]+" "+item["apellidos"],"Edición" if item["editar"] else "Lectura"))
             next_students=data["next"]
         def show_reports(data):
             nonlocal next_reports
             clear(reports)
+            reset_editor()
+            report_permissions.clear()
             detail.configure(text="")
             for item in data["items"]:
+                report_permissions[item["id"]]=item["editar"]
                 reports.insert("","end",iid=str(item["id"]),values=(item["titulo"],f"{item['inicio']}/{item['fin']}",item["estado"],"Edición" if item["editar"] else "Lectura"))
             next_reports=data["next"]
         def load_selected():
@@ -158,6 +181,7 @@ def open_desktop(parent,client):
             if not selection or busy:
                 return
             current_student=int(selection[0])
+            reset_editor()
             clear(reports)
             detail.configure(text="")
             run(lambda:client.list_reports(current_student),show_reports)
@@ -165,13 +189,53 @@ def open_desktop(parent,client):
             selection=reports.selection()
             if not selection or busy:
                 return
+            reset_editor()
             detail.configure(text="")
             def show(data):
+                nonlocal loaded
                 value=data["contenido"]
                 # Solo presentar las opciones sintéticas de esta versión.
                 demo=value.get("demo","Sin contenido DEMO") if isinstance(value,dict) else "Sin contenido DEMO"
                 detail.configure(text=f"{data['titulo']} · Revisión {data['revision']} · {demo}")
+                if report_permissions.get(data["id"]) and data["estado"]=="borrador":
+                    loaded=(data["id"],data["revision"])
+                    draft.set(demo if demo in ("A","B","C") else "A")
+                    ttk.Label(editor,text="Contenido sintético:").pack(side="left")
+                    for value in ("A","B","C"):
+                        ttk.Radiobutton(editor,text=value,value=value,variable=draft).pack(side="left")
+                    ttk.Button(editor,text="Guardar revisión",command=save).pack(side="right")
+
             run(lambda:client.read_report(int(selection[0])),show)
+        def conflict():
+            reset_editor()
+            detail.configure(text="Informe modificado o no editable. Consulte de nuevo antes de guardar.")
+            messagebox.showwarning("Orienta360","No se guardaron los cambios. Recargue el informe.",parent=win)
+        def save():
+            if busy or loaded is None:
+                return
+            rid,revision=loaded
+            value=draft.get()
+            def saved(result):
+                reset_editor()
+                detail.configure(text=f"Guardado correctamente · Revisión {result['revision']}")
+            run(lambda:client.save_report(rid,revision,{"demo":value}),saved,conflict)
+        def create():
+            if busy or current_student is None or not student_permissions.get(current_student):
+                return
+            if students.selection()!=(str(current_student),):
+                messagebox.showwarning("Orienta360","Abra primero el expediente seleccionado.",parent=win)
+                return
+            from tkinter import simpledialog
+            kind=simpledialog.askstring("Nuevo informe DEMO","Tipo: seguimiento, orientacion o entrevista",parent=win)
+            if kind not in ("seguimiento","orientacion","entrevista"):
+                return
+            if not messagebox.askyesno("Confirmar","Crear un informe ficticio en el expediente abierto?",parent=win):
+                return
+            sid=current_student
+            def created(result):
+                reset_editor()
+                status.set("Informe creado. Actualice el expediente para consultarlo.")
+            run(lambda:client.create_report(sid,kind),created,lambda:messagebox.showwarning("Orienta360","El expediente debe estar matriculado en el curso activo.",parent=win))
         def page_students():
             if next_students is not None:
                 run(lambda:client.list_expedients(next_students),show_students)
@@ -180,7 +244,7 @@ def open_desktop(parent,client):
                 run(lambda:client.list_reports(current_student,next_reports),show_reports)
         for frame,label,action in ((bar,"Actualizar",lambda:run(client.list_expedients,show_students)),
             (bar,"Cerrar sesión",lambda:lock("Sesión cerrada.")),(left,"Abrir expediente",load_selected),
-            (left,"Página siguiente",page_students),(right,"Consultar informe",read_selected),(right,"Página siguiente",page_reports)):
+            (left,"Página siguiente",page_students),(right,"Nuevo informe",create),(right,"Consultar informe",read_selected),(right,"Página siguiente",page_reports)):
             b=ttk.Button(frame,text=label,command=action)
             b.pack(side="left",padx=3) if frame==bar else b.pack(fill="x",pady=2)
             controls.append(b)
