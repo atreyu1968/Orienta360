@@ -267,3 +267,16 @@ def finalize_report(conn,token,terminal_id,report_id,expected_revision):
         conn.execute("""INSERT INTO orienta.auditoria(usuario_id,terminal_id,informe_id,accion)
             VALUES (%s,%s,%s,'VALIDACION_INTERNA')""",(user,terminal_id,report_id))
         return {"revision":row[0],"estado":"revisado"}
+
+def authorize_export(conn,token,terminal_id,report_id,expected_revision,fmt):
+    if fmt not in ("pdf","docx","odt") or _cursor(report_id)==0 or _cursor(expected_revision)==0:
+        raise ValueError("Formato o revisión incorrectos")
+    with conn.transaction():
+        row=read_report(conn,token,terminal_id,report_id,include_context=True)
+        if row[3]!=expected_revision or row[4]!="revisado" or row[5] is None:
+            raise Conflict("Informe no exportable")
+        validate_payload(row[1],row[2],complete=True)
+        user,_=authorize(conn,token,terminal_id)
+        conn.execute("""INSERT INTO orienta.auditoria(usuario_id,terminal_id,informe_id,accion)
+            VALUES (%s,%s,%s,%s)""",(user,terminal_id,report_id,f"AUTORIZACION_EXPORTACION_{fmt.upper()}_REV_{expected_revision}"))
+        return dict(zip(("id","titulo","contenido","revision","estado","contexto"),row))
