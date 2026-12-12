@@ -100,9 +100,10 @@ class MigrationTests(unittest.TestCase):
                 with self.assertRaises(psycopg.errors.CheckViolation):
                     service.execute("UPDATE orienta.informes SET estado='borrador',revision=revision+1 WHERE id=%s",(report,))
 
-                from structured_reports import TITLES, empty_payload, VALUES
+                from structured_reports import TITLES, empty_payload, VALUES, INTERNAL_TEMPLATES,field_values
                 from psycopg.types.json import Jsonb
-                for code,title in TITLES.items():
+                for code in INTERNAL_TEMPLATES:
+                    title=TITLES[code]
                     payload=empty_payload(code)
                     self.assertFalse(service.execute("SELECT orienta.contenido_completo(%s,%s)",(title,Jsonb(payload))).fetchone()[0])
                     payload["campos"]={k:VALUES[1] for k in payload["campos"]}
@@ -155,3 +156,23 @@ class MigrationTests(unittest.TestCase):
                 self.assertEqual(updated["profesional_cargo"],CARGOS[1])
                 self.assertEqual(updated["centro_revision"],2)
                 self.assertEqual(db.execute("SELECT rol FROM orienta.usuarios WHERE id=%s",(uid,)).fetchone()[0],"orientador")
+
+            prior=snapshot()
+            db.execute((folder/"007_psychology.sql").read_text(encoding="utf-8"))
+            self.assertEqual(snapshot(),prior)
+            with psycopg.connect(make_conninfo(dsn,user=role,password=password),autocommit=True) as service:
+                for code,title in TITLES.items():
+                    payload=empty_payload(code)
+                    self.assertFalse(service.execute("SELECT orienta.contenido_completo(%s,%s)",(title,Jsonb(payload))).fetchone()[0])
+                    payload["campos"]={k:field_values(code,k)[1] for k in payload["campos"]}
+                    self.assertTrue(service.execute("SELECT orienta.contenido_completo(%s,%s)",(title,Jsonb(payload))).fetchone()[0],code)
+                first=create_report(service,token,terminal,sid,"AUX-PSI-PROP")
+                payload=empty_payload("AUX-PSI-PROP")
+                payload["campos"]={k:field_values("AUX-PSI-PROP",k)[1] for k in payload["campos"]}
+                update_report(service,token,terminal,first["id"],1,payload)
+                finalize_report(service,token,terminal,first["id"],2)
+                with self.assertRaises(Conflict):
+                    create_report(service,token,terminal,sid,"AUX-PSI-ACT")
+                linked=create_report(service,token,terminal,sid,"AUX-PSI-ACT",first["id"])
+                source=read_report(service,token,terminal,linked["id"],include_context=True)[5]["informe_previo"]
+                self.assertEqual((source["id"],source["revision"],source["inicial_id"]),(first["id"],3,first["id"]))
