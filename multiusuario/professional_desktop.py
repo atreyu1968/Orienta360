@@ -8,6 +8,7 @@ from client import RevisionConflict
 from document_library_ui import open_library
 from report_export import preview as document_preview, export_file, FORMATS, document_bytes
 from pdf_viewer import mount_viewer
+from print_windows import local_printers,print_pdf
 from structured_reports import TITLES,BY_TITLE,VALUES,empty_payload,validate_payload,TEMPLATES,AUX_TEMPLATES,PREVIOUS_REQUIRED,PREVIOUS_TYPES,field_values
 
 def open_desktop(parent,client):
@@ -486,6 +487,46 @@ def open_desktop(parent,client):
                         else:
                             messagebox.showerror("Orienta360","No se pudo guardar. Revise la ruta y use un nombre nuevo.",parent=win)
                     run(generate,finished,conflict)
+                def print_document():
+                    if busy:
+                        return
+                    try:
+                        printers=local_printers()
+                    except Exception:
+                        printers=()
+                    if not printers:
+                        messagebox.showwarning("Orienta360","No hay impresoras locales admitidas.",parent=win)
+                        return
+                    from tkinter import simpledialog
+                    class PrinterDialog(simpledialog.Dialog):
+                        def body(self,master):
+                            ttk.Label(master,text="Seleccione explícitamente una impresora local.").pack(anchor="w",pady=6)
+                            self.choice=ttk.Combobox(master,state="readonly",values=printers,width=65)
+                            self.choice.pack(fill="x")
+                            return self.choice
+                        def validate(self):
+                            return self.choice.get() in printers
+                        def apply(self):
+                            self.result=self.choice.get()
+                    printer=PrinterDialog(win,title="Impresión DEMO").result
+                    if not printer:
+                        return
+                    if not messagebox.askyesno("Confirmar impresión",
+                        "Se enviarán todas las páginas de esta revisión a "+printer+
+                        ". La cola de Windows y el dispositivo pueden conservar copias. Compruebe que la impresora está autorizada y bajo su control. Continuar?",parent=win):
+                        return
+                    def generate():
+                        report=client.authorize_print(rid,data["revision"])
+                        try:
+                            return print_pdf(document_bytes(report,"pdf"),printer)
+                        except Exception:
+                            return None
+                    def finished(result):
+                        if result is None:
+                            messagebox.showerror("Orienta360","No se confirmó el envío completo. Compruebe la cola antes de repetir.",parent=win)
+                        else:
+                            messagebox.showinfo("Orienta360",f"Enviadas {result['paginas']} páginas a la cola. Compruebe la salida física.",parent=win)
+                    run(generate,finished,conflict)
                 def graphic():
                     if busy:
                         return
@@ -510,9 +551,15 @@ def open_desktop(parent,client):
                             panel.pack(fill="x")
                             actions.pack(fill="x",pady=4)
                             detail.configure(text=f"Vista previa textual · Informe {rid} · Revisión {data['revision']}")
+                        def print_from_view():
+                            if not busy:
+                                back()
+                                print_document()
+                        ttk.Button(viewer,text="Imprimir",command=print_from_view).pack(anchor="e",pady=3)
                         ttk.Button(viewer,text="Volver a la vista textual",command=back).pack(anchor="e",pady=3)
                     run(generate,show_pdf,conflict)
                 ttk.Button(actions,text="Ver PDF",command=graphic).pack(side="left",padx=3)
+                ttk.Button(actions,text="Imprimir",command=print_document).pack(side="left",padx=3)
                 for fmt in FORMATS:
                     ttk.Button(actions,text=fmt.upper(),command=lambda f=fmt:save_document(f)).pack(side="left",padx=3)
             run(lambda:client.read_report(rid),display)
