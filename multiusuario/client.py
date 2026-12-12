@@ -48,6 +48,8 @@ class Client:
         return self.request("/v1/expediente/informes",{"id":student_id,"after":after})
     def report_history(self,report_id,after=0):
         return self.request("/v1/informe/historial",{"id":report_id,"after":after})
+    def finalize_report(self,report_id,revision):
+        return self.request("/v1/informe/validar",{"id":report_id,"revision":revision})
     def restore_revision(self,report_id,source,revision):
         return self.request("/v1/informe/recuperar",{"id":report_id,"origen":source,"revision":revision})
     def create_report(self,student_id,kind):
