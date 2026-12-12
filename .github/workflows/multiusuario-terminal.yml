@@ -8,9 +8,19 @@ on:
       - 'multiusuario/enrollment*.py'
       - 'multiusuario/pki.py'
       - 'multiusuario/client.py'
+      - 'multiusuario/professional_desktop.py'
+      - 'multiusuario/document*.py'
+      - 'multiusuario/structured_reports.py'
+      - 'multiusuario/aux_*.py'
+      - 'multiusuario/report_export.py'
+      - 'multiusuario/odt_export.py'
+      - 'multiusuario/test_report_export.py'
       - 'multiusuario/windows/build-terminal.ps1'
       - 'multiusuario/windows/Orienta360Terminal.iss'
       - '.github/workflows/multiusuario-terminal.yml'
+concurrency:
+  group: orienta-terminal-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
