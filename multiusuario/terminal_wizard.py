@@ -157,6 +157,16 @@ def unattended(args):
                 if fmt=="pdf":
                     if not data.startswith(b"%PDF-") or len(data)<500:
                         raise RuntimeError("PDF self-test failed")
+                    from pdf_memory import MemoryPDF
+                    with MemoryPDF(data) as document:
+                        if document.count!=1:
+                            raise RuntimeError("PDF pagination self-test failed")
+                        page=document.image(0,0.75)
+                        try:
+                            if page.width<400 or page.height<500:
+                                raise RuntimeError("PDF rendering self-test failed")
+                        finally:
+                            page.close()
                 else:
                     with ZipFile(BytesIO(data)) as archive:
                         name="word/document.xml" if fmt=="docx" else "content.xml"
