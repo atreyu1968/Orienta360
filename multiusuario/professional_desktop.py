@@ -6,8 +6,7 @@ import tkinter as tk
 from tkinter import ttk,messagebox
 from client import RevisionConflict
 from document_library_ui import open_library
-from document_models import TEMPLATES
-from structured_reports import TITLES,BY_TITLE,VALUES,empty_payload,validate_payload
+from structured_reports import TITLES,BY_TITLE,VALUES,empty_payload,validate_payload,TEMPLATES,AUX_TEMPLATES,PREVIOUS_REQUIRED,PREVIOUS_TYPES,field_values
 
 def open_desktop(parent,client):
     win=tk.Toplevel(parent)
@@ -244,14 +243,33 @@ def open_desktop(parent,client):
             rid,rev=data["id"],data["revision"]
             editable=bool(report_permissions.get(rid)) and data["estado"]=="borrador"
             detail.configure(text=f"{TEMPLATES[code][0]} · Revisión {rev} · Modelo interno DEMO")
+            previous=(data.get("contexto") or {}).get("informe_previo")
+            if code in PREVIOUS_REQUIRED:
+                if not previous:
+                    ttk.Label(editor,text="No consta informe previo; revise el expediente.").pack(anchor="w")
+                    return
+                ttk.Label(editor,text=f"Origen: informe {previous['id']} · Revisión {previous['revision']}",wraplength=460).pack(anchor="w")
+            if code in AUX_TEMPLATES:
+                ttk.Label(editor,text="Guía auxiliar NO OFICIAL · Solo datos ficticios").pack(anchor="w")
             variables={}
+            panel=ttk.Frame(editor)
+            panel.pack(fill="x")
+            canvas=tk.Canvas(panel,height=150,highlightthickness=0)
+            scroll=ttk.Scrollbar(panel,orient="vertical",command=canvas.yview)
+            canvas.configure(yscrollcommand=scroll.set)
+            scroll.pack(side="right",fill="y")
+            canvas.pack(side="left",fill="both",expand=True)
+            fields_panel=ttk.Frame(canvas)
+            region=canvas.create_window((0,0),window=fields_panel,anchor="nw")
+            fields_panel.bind("<Configure>",lambda _:canvas.configure(scrollregion=canvas.bbox("all")))
+            canvas.bind("<Configure>",lambda event:canvas.itemconfigure(region,width=event.width))
             for field in TEMPLATES[code][1]:
-                row=ttk.Frame(editor)
+                row=ttk.Frame(fields_panel)
                 row.pack(fill="x",pady=2)
                 ttk.Label(row,text=field,wraplength=230).pack(side="left",fill="x",expand=True)
                 var=tk.StringVar(win,value=payload["campos"][field])
                 variables[field]=var
-                ttk.Combobox(row,textvariable=var,values=VALUES,state="readonly" if editable else "disabled",width=22).pack(side="right")
+                ttk.Combobox(row,textvariable=var,values=field_values(code,field),state="readonly" if editable else "disabled",width=22).pack(side="right")
             if editable:
                 def store():
                     if busy:
@@ -321,7 +339,7 @@ def open_desktop(parent,client):
             options={**TITLES,"seguimiento":"Seguimiento básico","orientacion":"Orientación básica","entrevista":"Entrevista básica"}
             class ModelDialog(simpledialog.Dialog):
                 def body(self,master):
-                    ttk.Label(master,text="Seleccione un modelo interno de demostración").pack(anchor="w",pady=6)
+                    ttk.Label(master,text="Seleccione un modelo de demostración").pack(anchor="w",pady=6)
                     self.choice=ttk.Combobox(master,state="readonly",width=70,values=[f"{k} · {v}" for k,v in options.items()])
                     self.choice.pack(fill="x",pady=6)
                     self.choice.current(0)
@@ -334,10 +352,22 @@ def open_desktop(parent,client):
             if not messagebox.askyesno("Confirmar","Crear un informe ficticio en el expediente abierto?",parent=win):
                 return
             sid=current_student
+            previous=None
+            if kind in PREVIOUS_REQUIRED:
+                chosen=reports.selection()
+                if not chosen:
+                    messagebox.showwarning("Orienta360","Seleccione primero el informe psicopedagógico revisado de origen en el expediente.",parent=win)
+                    return
+                previous=int(chosen[0])
+                if reports.set(chosen[0],"state")!="revisado" or reports.set(chosen[0],"title") not in {TITLES[k] for k in PREVIOUS_TYPES}:
+                    messagebox.showwarning("Orienta360","El informe seleccionado no es un origen compatible.",parent=win)
+                    return
+                if not messagebox.askyesno("Informe previo",f"Vincular al informe revisado {previous}?",parent=win):
+                    return
             def created(result):
                 reset_editor()
                 status.set("Informe creado. Actualice el expediente para consultarlo.")
-            run(lambda:client.create_report(sid,kind),created,lambda:messagebox.showwarning("Orienta360","El expediente debe estar matriculado en el curso activo.",parent=win))
+            run(lambda:client.create_report(sid,kind,previous),created,lambda:messagebox.showwarning("Orienta360","Compruebe matrícula, etapa y, cuando proceda, el informe previo revisado.",parent=win))
         def history():
             selection=reports.selection()
             if busy or not selection:
