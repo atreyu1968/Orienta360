@@ -11,7 +11,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import psycopg
 from auth import login
-from operations import read_report, update_report, end_session, Conflict, list_expedients, list_reports, create_report, report_history
+from operations import read_report, update_report, end_session, Conflict, list_expedients, list_reports, create_report, report_history, restore_revision
 
 MAX_BODY=65536
 MAX_WORKERS=16
@@ -87,6 +87,8 @@ class Handler(BaseHTTPRequestHandler):
                         result=list_reports(conn,token,terminal,data["id"],data.get("after",0))
                     elif self.path=="/v1/informe/historial":
                         result=report_history(conn,token,terminal,data["id"],data.get("after",0))
+                    elif self.path=="/v1/informe/recuperar":
+                        result=restore_revision(conn,token,terminal,data["id"],data["origen"],data["revision"])
                     elif self.path=="/v1/informe/crear":
                         result=create_report(conn,token,terminal,data["id"],data["tipo"])
                     elif self.path=="/v1/informe/leer":
