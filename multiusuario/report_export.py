@@ -17,7 +17,7 @@ def sections(report):
         raise ValueError("No consta identificación histórica; exportación bloqueada")
     rows=[
         ("Identificación documental",f"Informe {report['id']} · Revisión {report['revision']} · Revisado"),
-        ("Centro educativo",f"{context.get('centro') or 'No registrado'} · {context.get('centro_codigo') or 'Sin código'}"),
+        ("Centro educativo",f"{context.get('centro') or 'No registrado'} · {context.get('centro_codigo') or 'Sin código'}\nMunicipio: {context.get('municipio') or 'No registrado'} · EOEP: {context.get('eoep') or 'No registrado'}"),
         ("Alumnado",f"{context['nombre']} {context['apellidos']}\nCIAL: {context['cial'] or 'No registrado'}"),
         ("Matrícula",f"{context['curso_inicio']}/{context['curso_fin']} · {context['ensenanza']} · {context['nivel']} · Grupo {context['grupo']}"),
         ("Profesional",f"{context.get('profesional_nombre') or context['autor']} · {context.get('profesional_cargo') or 'Cargo no registrado'}"),
