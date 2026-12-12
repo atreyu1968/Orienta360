@@ -13,6 +13,7 @@ on:
       - 'multiusuario/structured_reports.py'
       - 'multiusuario/aux_*.py'
       - 'multiusuario/report_export.py'
+      - 'multiusuario/branding.py'
       - 'multiusuario/pdf_*.py'
       - 'multiusuario/print_windows.py'
       - 'multiusuario/odt_export.py'
