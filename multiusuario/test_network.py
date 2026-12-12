@@ -13,6 +13,7 @@ import psycopg
 from auth import password_digest
 from client import Client, RevisionConflict
 from server import Server, Handler
+from structured_reports import empty_payload, TITLES, VALUES
 
 @unittest.skipUnless(os.environ.get("ORIENTA_TEST_DSN"), "Sin PostgreSQL de prueba")
 class NetworkTests(unittest.TestCase):
@@ -129,6 +130,26 @@ class NetworkTests(unittest.TestCase):
                 self.assertEqual(b.report_history(created["id"])["items"][-1]["estado"],"revisado")
                 with self.assertRaises(psycopg.errors.CheckViolation):
                     db.execute("UPDATE orienta.informes SET estado='borrador',revision=revision+1 WHERE id=%s",(created["id"],))
+                structured=a.create_report(student,"ORI-14")
+                sid=structured["id"]
+                self.assertEqual(a.read_report(sid)["titulo"],TITLES["ORI-14"])
+                payload=empty_payload("ORI-14")
+                key=next(iter(payload["campos"]))
+                payload["campos"][key]=VALUES[1]
+                self.assertEqual(a.save_report(sid,1,payload)["revision"],2)
+                self.assertEqual(b.read_report(sid)["contenido"],payload)
+                with self.assertRaises(RuntimeError):
+                    b.save_report(sid,2,empty_payload("ORI-05"))
+                bad=empty_payload("ORI-14")
+                bad["campos"][key]="Valor no autorizado"
+                with self.assertRaises(RuntimeError):
+                    b.save_report(sid,2,bad)
+                self.assertEqual(b.read_report(sid)["revision"],2)
+                self.assertEqual(a.restore_revision(sid,1,2),{"revision":3,"origen":1})
+                self.assertEqual(a.read_report(sid)["contenido"],{})
+                # No se habilita el cierre de modelos estructurados todavía.
+                with self.assertRaises(RevisionConflict):
+                    a.finalize_report(sid,3)
                 old=b.token
                 b.token=a.token
                 with self.assertRaises(PermissionError):
