@@ -11,7 +11,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import psycopg
 from auth import login
-from operations import read_report, update_report, end_session, Conflict
+from operations import read_report, update_report, end_session, Conflict, list_expedients, list_reports
 
 MAX_BODY=65536
 MAX_WORKERS=16
@@ -81,7 +81,11 @@ class Handler(BaseHTTPRequestHandler):
                     if not re.fullmatch(r"Bearer [A-Za-z0-9_-]{43}",header):
                         raise PermissionError()
                     token=header[7:]
-                    if self.path=="/v1/informe/leer":
+                    if self.path=="/v1/expedientes":
+                        result=list_expedients(conn,token,terminal,data.get("after",0))
+                    elif self.path=="/v1/expediente/informes":
+                        result=list_reports(conn,token,terminal,data["id"],data.get("after",0))
+                    elif self.path=="/v1/informe/leer":
                         row=read_report(conn,token,terminal,int(data["id"]))
                         result=dict(zip(("id","titulo","contenido","revision","estado"),row))
                     elif self.path=="/v1/informe/guardar":
