@@ -46,6 +46,8 @@ class Client:
         return self.request("/v1/expedientes",{"after":after})
     def list_reports(self,student_id,after=0):
         return self.request("/v1/expediente/informes",{"id":student_id,"after":after})
+    def create_report(self,student_id,kind):
+        return self.request("/v1/informe/crear",{"id":student_id,"tipo":kind})
     def read_report(self,report_id):
         return self.request("/v1/informe/leer",{"id":report_id})
     def save_report(self,report_id,revision,content):
