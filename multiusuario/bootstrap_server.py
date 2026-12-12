@@ -8,10 +8,28 @@ import secrets
 import uuid
 from pathlib import Path
 import tempfile
+import shutil
+from contextlib import contextmanager
 import psycopg
 from psycopg import sql
 from auth import password_digest
 from pki import create_ca, issue_server, create_terminal_request, issue_terminal, private_pem, cert_pem, write_new
+
+@contextmanager
+def private_stage(parent):
+    # tempfile.TemporaryDirectory utiliza mkdir(0700), que en Python 3.13
+    # para Windows sustituye la DACL heredada por otra ligada al usuario.
+    # El padre Windows debe estar ya protegido por el instalador.
+    if os.name!="nt":
+        with tempfile.TemporaryDirectory(dir=parent,prefix=".orienta-server-") as tmp:
+            yield Path(tmp)
+        return
+    tmp=parent/(".orienta-server-"+uuid.uuid4().hex)
+    tmp.mkdir(mode=0o777)
+    try:
+        yield tmp
+    finally:
+        shutil.rmtree(tmp)
 
 def prepare(owner_dsn, destination, hostname, addresses=()):
     destination=Path(destination)
@@ -22,8 +40,8 @@ def prepare(owner_dsn, destination, hostname, addresses=()):
     db_password=secrets.token_urlsafe(36)
     passwords={r:secrets.token_urlsafe(36) for r in ("administrador","orientador")}
     terminal=uuid.uuid4()
-    with tempfile.TemporaryDirectory(dir=destination.parent,prefix=".orienta-server-") as tmp:
-        stage=Path(tmp)/"ready"
+    with private_stage(destination.parent) as tmp:
+        stage=tmp/"ready"
         # Windows 3.13: conservar la ACL administrativa heredada del padre.
         stage.mkdir(mode=0o777 if os.name=="nt" else 0o700)
         ca_key,ca=create_ca()
