@@ -91,8 +91,21 @@ class MigrationTests(unittest.TestCase):
             prior=snapshot()
             db.execute(closure)
             self.assertEqual(snapshot(),prior)
+            prior=snapshot()
+            db.execute((folder/"004_structured_closure.sql").read_text(encoding="utf-8"))
+            self.assertEqual(snapshot(),prior)
             with psycopg.connect(make_conninfo(dsn,user=role,password=password),autocommit=True) as service:
                 from operations import finalize_report
                 self.assertEqual(finalize_report(service,token,terminal,report,3)["estado"],"revisado")
                 with self.assertRaises(psycopg.errors.CheckViolation):
                     service.execute("UPDATE orienta.informes SET estado='borrador',revision=revision+1 WHERE id=%s",(report,))
+
+                from structured_reports import TITLES, empty_payload, VALUES
+                from psycopg.types.json import Jsonb
+                for code,title in TITLES.items():
+                    payload=empty_payload(code)
+                    self.assertFalse(service.execute("SELECT orienta.contenido_completo(%s,%s)",(title,Jsonb(payload))).fetchone()[0])
+                    payload["campos"]={k:VALUES[1] for k in payload["campos"]}
+                    self.assertTrue(service.execute("SELECT orienta.contenido_completo(%s,%s)",(title,Jsonb(payload))).fetchone()[0])
+                    payload["campos"]["Intruso"]=VALUES[1]
+                    self.assertFalse(service.execute("SELECT orienta.contenido_completo(%s,%s)",(title,Jsonb(payload))).fetchone()[0])
