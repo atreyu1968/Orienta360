@@ -236,6 +236,68 @@ def open_desktop(parent,client):
                 reset_editor()
                 status.set("Informe creado. Actualice el expediente para consultarlo.")
             run(lambda:client.create_report(sid,kind),created,lambda:messagebox.showwarning("Orienta360","El expediente debe estar matriculado en el curso activo.",parent=win))
+        def history():
+            selection=reports.selection()
+            if busy or not selection:
+                return
+            rid=int(selection[0])
+            reset_editor()
+            detail.configure(text="")
+            def fetch():
+                current=client.read_report(rid)
+                return current,client.report_history(rid)
+            def display(result):
+                current,page=result
+                show_history(current,page)
+            def show_history(current,page):
+                reset_editor()
+                detail.configure(text=f"Historial · {current['titulo']} · Revisión actual {current['revision']}")
+                revisions=ttk.Treeview(editor,columns=("revision","fecha","editor","origen"),show="headings",height=4,selectmode="browse")
+                for col,label,width in (("revision","Rev.",45),("fecha","Fecha",150),("editor","Profesional",110),("origen","Origen",80)):
+                    revisions.heading(col,text=label)
+                    revisions.column(col,width=width)
+                revisions.pack(fill="x")
+                items={item["revision"]:item for item in page["items"]}
+                for number,item in items.items():
+                    revisions.insert("","end",iid=str(number),values=(number,item["fecha"][:19],item["editor"] or "No registrado",item["origen"]))
+                comparison=ttk.Label(editor,text="Seleccione una revisión para compararla con la actual.",wraplength=460)
+                comparison.pack(fill="x")
+                def describe(data):
+                    if data=={}:
+                        return "Sin contenido"
+                    return str(data.get("demo","No disponible")) if isinstance(data,dict) else "No disponible"
+                def compare(_=None):
+                    sel=revisions.selection()
+                    if not sel:
+                        return
+                    item=items[int(sel[0])]
+                    old,new=describe(item["contenido"]),describe(current["contenido"])
+                    comparison.configure(text=f"Revisión {item['revision']}: {old} | Actual {current['revision']}: {new} · "+("Iguales" if item["contenido"]==current["contenido"] else "Diferentes"))
+                revisions.bind("<<TreeviewSelect>>",compare)
+                actions=ttk.Frame(editor)
+                actions.pack(fill="x")
+                def recover():
+                    sel=revisions.selection()
+                    if busy or not sel:
+                        return
+                    source=int(sel[0])
+                    expected=current["revision"]
+                    if source>=expected:
+                        return
+                    if not messagebox.askyesno("Recuperar versión",f"Copiar contenido de revisión {source} como una nueva revisión? Se conservará todo el historial.",parent=win):
+                        return
+                    def recovered(result):
+                        reset_editor()
+                        detail.configure(text=f"Recuperada revisión {result['origen']} como revisión {result['revision']}.")
+                    run(lambda:client.restore_revision(rid,source,expected),recovered,conflict)
+                if report_permissions.get(rid) and current["estado"]=="borrador":
+                    ttk.Button(actions,text="Recuperar seleccionada",command=recover).pack(side="left")
+                if page["next"] is not None:
+                    def next_page():
+                        if not busy:
+                            run(lambda:client.report_history(rid,page["next"]),lambda data:show_history(current,data))
+                    ttk.Button(actions,text="Más revisiones",command=next_page).pack(side="right")
+            run(fetch,display)
         def page_students():
             if next_students is not None:
                 run(lambda:client.list_expedients(next_students),show_students)
@@ -244,7 +306,7 @@ def open_desktop(parent,client):
                 run(lambda:client.list_reports(current_student,next_reports),show_reports)
         for frame,label,action in ((bar,"Actualizar",lambda:run(client.list_expedients,show_students)),
             (bar,"Cerrar sesión",lambda:lock("Sesión cerrada.")),(left,"Abrir expediente",load_selected),
-            (left,"Página siguiente",page_students),(right,"Nuevo informe",create),(right,"Consultar informe",read_selected),(right,"Página siguiente",page_reports)):
+            (left,"Página siguiente",page_students),(right,"Nuevo informe",create),(right,"Consultar informe",read_selected),(right,"Historial de versiones",history),(right,"Página siguiente",page_reports)):
             b=ttk.Button(frame,text=label,command=action)
             b.pack(side="left",padx=3) if frame==bar else b.pack(fill="x",pady=2)
             controls.append(b)
