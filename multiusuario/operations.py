@@ -45,7 +45,7 @@ def authorize(conn, token, terminal_id):
     conn.execute("UPDATE orienta.sesiones SET actividad=now() WHERE token_hash=%s",(token_hash(token),))
     return row
 
-def read_report(conn, token, terminal_id, report_id):
+def read_report(conn, token, terminal_id, report_id, include_context=False):
     with conn.transaction():
         user, role = authorize(conn,token,terminal_id)
         if role != "orientador":
@@ -59,6 +59,9 @@ def read_report(conn, token, terminal_id, report_id):
             raise PermissionError("Acceso denegado")
         conn.execute("""INSERT INTO orienta.auditoria(usuario_id,terminal_id,accion,informe_id)
             VALUES (%s,%s,'CONSULTA',%s)""",(user,terminal_id,report_id))
+        if include_context:
+            snapshot=conn.execute("SELECT datos FROM orienta.informe_contexto WHERE informe_id=%s",(report_id,)).fetchone()
+            return (*row,snapshot[0] if snapshot else None)
         return row
 
 def update_report(conn, token, terminal_id, report_id, expected_revision, content):
