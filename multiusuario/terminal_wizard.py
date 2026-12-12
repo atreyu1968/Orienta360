@@ -146,6 +146,24 @@ def unattended(args):
             uid,digest=create_request(dest)
             if private_root(root)!=dest or fingerprint((dest/"terminal.csr").read_bytes())!=digest or (dest/"terminal.id").read_text()!=str(uid):
                 raise RuntimeError("Identity self-test failed")
+            from document_renderer import render_document
+            from io import BytesIO
+            from zipfile import ZipFile
+            from xml.etree import ElementTree
+            sample=[("Identificación","FICTICIO PRUEBA · Z00Z00001A"),
+                    ("Seguimiento","Ejemplo de maquetación y exportación.")]
+            for fmt in ("pdf","docx","odt"):
+                data=render_document("Informe DEMO",sample,fmt)
+                if fmt=="pdf":
+                    if not data.startswith(b"%PDF-") or len(data)<500:
+                        raise RuntimeError("PDF self-test failed")
+                else:
+                    with ZipFile(BytesIO(data)) as archive:
+                        name="word/document.xml" if fmt=="docx" else "content.xml"
+                        content=archive.read(name)
+                        ElementTree.fromstring(content)
+                        if b"Z00Z00001A" not in content:
+                            raise RuntimeError("Document self-test failed")
         return 0
     if args==["--prepare"]:
         dest=private_root()
