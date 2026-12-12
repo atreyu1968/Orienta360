@@ -203,7 +203,12 @@ def open_desktop(parent,client):
             academic=f"{context['curso_inicio']}/{context['curso_fin']} · {context['ensenanza']} · {context['nivel']} · Grupo {context['grupo']}"
             ttk.Label(panel,text=name,wraplength=460).pack(anchor="w")
             ttk.Label(panel,text=academic,wraplength=460).pack(anchor="w")
-            ttk.Label(panel,text=f"Autor: {context['autor']} · Centro: {context['centro'] or 'No configurado'}",wraplength=460).pack(anchor="w")
+            author=context.get("profesional_nombre") or context["autor"]
+            position=context.get("profesional_cargo") or "Cargo no registrado"
+            centre=context.get("centro") or "No configurado"
+            code=context.get("centro_codigo") or "Sin código"
+            ttk.Label(panel,text=f"Autor: {author} · {position}",wraplength=460).pack(anchor="w")
+            ttk.Label(panel,text=f"Centro: {centre} · {code}",wraplength=460).pack(anchor="w")
             ttk.Label(panel,text="Datos conservados en el momento de creación",font=("Segoe UI",9)).pack(anchor="w")
         def read_selected():
             selection=reports.selection()
