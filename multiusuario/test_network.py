@@ -225,6 +225,14 @@ class NetworkTests(unittest.TestCase):
                 with self.assertRaises(PermissionError):
                     a.authorize_export(9999999,3,"pdf")
                 self.assertEqual(db.execute("SELECT count(*) FROM orienta.auditoria WHERE informe_id=%s AND accion LIKE 'AUTORIZACION_EXPORTACION_%%'",(doc["id"],)).fetchone()[0],2)
+                self.assertEqual(a.authorize_print(doc["id"],3)["revision"],3)
+                with self.assertRaises(RevisionConflict):
+                    a.authorize_print(doc["id"],2)
+                with self.assertRaises(RevisionConflict):
+                    a.authorize_print(update["id"],1)
+                with self.assertRaises(PermissionError):
+                    a.authorize_print(9999999,3)
+                self.assertEqual(db.execute("SELECT count(*) FROM orienta.auditoria WHERE informe_id=%s AND accion='AUTORIZACION_IMPRESION_REV_3'",(doc["id"],)).fetchone()[0],1)
                 old=b.token
                 b.token=a.token
                 with self.assertRaises(PermissionError):
