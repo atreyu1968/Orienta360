@@ -71,3 +71,24 @@ class DocumentCatalogTests(unittest.TestCase):
             content["campos"]["Campo no previsto"]=VALUES[1]
             with self.assertRaises(ValueError):
                 validate_payload(title,content)
+
+    def test_auxiliary_eligibility(self):
+        from structured_reports import TITLES,eligible
+        self.assertEqual(len(TITLES),23)
+        self.assertTrue(eligible("AUX-CO-2","ESO","2",2026))
+        self.assertFalse(eligible("AUX-CO-2","ESO","3",2026))
+        self.assertFalse(eligible("AUX-CO-3","BACH","3",2026))
+        self.assertFalse(eligible("AUX-DIV-3B","CFGM","2",2026))
+        self.assertFalse(eligible("AUX-DIV-3B","ESO","3",2027))
+        self.assertTrue(eligible("AUX-EOEP-VIII","CFGM","1",2026))
+        self.assertFalse(eligible("AUX-EOEP-VIII","CFGM","1",2027))
+    def test_optional_second_representative(self):
+        from structured_reports import TITLES,empty_payload,field_values,validate_payload
+        code="AUX-EOEP-VIII"
+        form=empty_payload(code)
+        form["campos"]={k:field_values(code,k)[1] for k in form["campos"]}
+        form["campos"]["Responsable legal 2 (ficticio)"]=""
+        with self.assertRaises(ValueError):
+            validate_payload(TITLES[code],form,complete=True)
+        form["campos"]["DNI de prueba 2"]=""
+        validate_payload(TITLES[code],form,complete=True)
