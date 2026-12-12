@@ -3,7 +3,8 @@ import tkinter as tk
 from tkinter import ttk,messagebox
 import webbrowser
 from urllib.parse import urlsplit
-from document_catalog import CATALOG,filtered
+from document_catalog import CATALOG
+from aux_documents import definitions
 from document_models import TEMPLATES,ORIGINALS,public_reference
 
 def open_library(parent):
@@ -30,11 +31,19 @@ def open_library(parent):
     tree.pack(fill="both",expand=True)
     detail=tk.StringVar(win)
     ttk.Label(frame,textvariable=detail,wraplength=900).pack(fill="x",pady=8)
+    all_records=CATALOG+definitions()
     records={}
     def refresh(*_):
-        tree.delete(*tree.get_children())
+        children=tree.get_children()
+        if children:
+            tree.delete(*children)
         records.clear()
-        for row in filtered(query.get(),category.get()):
+        term=query.get().strip().casefold()
+        for row in all_records:
+            if category.get()!="Todas" and row["category"]!=category.get():
+                continue
+            if term not in " ".join((row["id"],row["name"],row["kind"],row["category"])).casefold():
+                continue
             records[row["id"]]=row
             tree.insert("","end",iid=row["id"],values=(row["id"],row["name"],row["kind"]))
         detail.set(f"{len(records)} referencias. Seleccione un documento.")
@@ -49,6 +58,10 @@ def open_library(parent):
             return
         code=row["id"]
         lines=[row["name"],row["review"]]
+        if "fields" in row:
+            lines.append("Referencia: "+row["anexo"]+" · Cotejo registrado: "+row["cotejo"])
+            lines.append("Apartados: "+", ".join(row["fields"]))
+            lines.append("Consulta únicamente; no genera un documento oficial.")
         if code in TEMPLATES:
             lines.append("Modelo interno disponible como definición: "+", ".join(TEMPLATES[code][1]))
             lines.append("Editor multiusuario específico pendiente.")
