@@ -18,6 +18,10 @@ MAX_WORKERS=16
 class Server(ThreadingHTTPServer):
     daemon_threads=True
     slots=threading.BoundedSemaphore(MAX_WORKERS)
+    def verify_request(self,request,address):
+        policy=getattr(self,"network_policy",None)
+        return (policy is None or policy.allows(address[0])) and super().verify_request(request,address)
+
     def process_request(self,request,address):
         if not self.slots.acquire(blocking=False):
             self.shutdown_request(request)
