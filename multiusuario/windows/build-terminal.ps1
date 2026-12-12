@@ -6,7 +6,7 @@ Set-StrictMode -Version Latest
 $project=Split-Path -Parent $PSScriptRoot
 Push-Location $project
 try {
-    python -m pip install 'pywin32>=308,<400' 'pyinstaller>=6.12,<7' 'cryptography>=44,<48'
+    python -m pip install 'pywin32>=308,<400' 'pyinstaller>=6.12,<7' 'cryptography>=44,<48' 'reportlab==4.4.0' 'python-docx==1.2.0'
     if ($LASTEXITCODE -ne 0) { throw 'Dependencias no instaladas' }
     # Ejecutar la autoprueba en consola antes de congelar el ejecutable.
     python terminal_wizard.py --self-test
