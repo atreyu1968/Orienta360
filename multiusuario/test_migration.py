@@ -5,7 +5,7 @@ import uuid
 from pathlib import Path
 import psycopg
 from auth import password_digest,login
-from operations import read_report,update_report,Conflict
+from operations import read_report,update_report,Conflict,report_history,create_report
 from enrollment_academic import create_group,assign_group
 from user_admin import set_access
 
@@ -66,3 +66,23 @@ class MigrationTests(unittest.TestCase):
                 self.assertEqual(update_report(service,token,terminal,report,1,{"demo":"A"}),2)
                 with self.assertRaises(psycopg.errors.InsufficientPrivilege):
                     service.execute("UPDATE orienta.cursos_academicos SET estado='cerrado'")
+
+            # Migrar un informe ya editado: no inventar versiones antiguas ni autor.
+            history_migration=(folder/"002_report_history.sql").read_text(encoding="utf-8")
+            prior=snapshot()
+            db.execute(history_migration)
+            self.assertEqual(snapshot(),prior)
+            with self.assertRaises(psycopg.Error):
+                db.execute(history_migration)
+            db.execute("ROLLBACK")
+            with psycopg.connect(make_conninfo(dsn,user=role,password=password),autocommit=True) as service:
+                history=report_history(service,token,terminal,report)["items"]
+                self.assertEqual([(x["revision"],x["origen"],x["editor"]) for x in history],[(2,"migracion",None)])
+                self.assertEqual(update_report(service,token,terminal,report,2,{"demo":"B"}),3)
+                created=create_report(service,token,terminal,sid,"seguimiento")
+                self.assertEqual(report_history(service,token,terminal,created["id"])["items"][0]["origen"],"creacion")
+                self.assertEqual(report_history(service,token,terminal,report)["items"][-1]["editor"],"orientador.demo")
+                with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                    service.execute("DELETE FROM orienta.informe_versiones")
+                with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                    service.execute("UPDATE orienta.informe_versiones SET contenido='{}'")
