@@ -172,6 +172,33 @@ END
 $close$;
 CREATE TRIGGER proteger_revisado BEFORE UPDATE OR DELETE ON orienta.informes
  FOR EACH ROW EXECUTE FUNCTION orienta.proteger_informe_revisado();
+-- Instantánea académica al crear el informe; independiente de sus revisiones.
+CREATE TABLE informe_contexto (
+ informe_id bigint PRIMARY KEY REFERENCES informes(id),
+ datos jsonb NOT NULL CHECK(jsonb_typeof(datos)='object')
+);
+CREATE FUNCTION orienta.capturar_contexto_informe() RETURNS trigger
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,orienta AS $snapshot$
+BEGIN
+ INSERT INTO orienta.informe_contexto(informe_id,datos)
+ SELECT NEW.id,jsonb_build_object(
+   'cial',a.cial,'nombre',a.nombre,'apellidos',a.apellidos,
+   'curso_inicio',c.inicio,'curso_fin',c.fin,
+   'ensenanza',g.ensenanza,'nivel',g.nivel,'grupo',g.codigo,
+   'grupo_id',g.id,'autor',u.login,'centro',NULL::text,
+   'capturado',NEW.modificado,'origen','creacion')
+ FROM orienta.alumnado a
+ JOIN orienta.matriculas m ON m.alumno_id=a.id AND m.curso_id=NEW.curso_id
+ JOIN orienta.grupos g ON g.id=m.grupo_id AND g.curso_id=m.curso_id
+ JOIN orienta.cursos_academicos c ON c.id=m.curso_id
+ JOIN orienta.usuarios u ON u.id=NEW.autor_id
+ WHERE a.id=NEW.alumno_id;
+ RETURN NEW;
+END
+$snapshot$;
+REVOKE ALL ON FUNCTION orienta.capturar_contexto_informe() FROM PUBLIC;
+CREATE TRIGGER capturar_contexto AFTER INSERT ON orienta.informes
+ FOR EACH ROW EXECUTE FUNCTION orienta.capturar_contexto_informe();
 CREATE TABLE auditoria (
  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
  fecha timestamptz NOT NULL DEFAULT now(),
