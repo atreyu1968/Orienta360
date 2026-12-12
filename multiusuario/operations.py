@@ -4,7 +4,7 @@ No exponer este módulo ni credenciales PostgreSQL a terminales.
 """
 import hashlib
 import secrets
-from structured_reports import TITLES, BY_TITLE, validate_payload
+from structured_reports import TITLES, BY_TITLE, validate_payload, AUX_TEMPLATES, PREVIOUS_REQUIRED, PREVIOUS_TYPES
 
 class Conflict(Exception):
     pass
@@ -144,9 +144,14 @@ def list_reports(conn,token,terminal_id,student_id,after=0):
 
 REPORT_TYPES={"seguimiento":"DEMO · Seguimiento","orientacion":"DEMO · Orientación","entrevista":"DEMO · Entrevista",**TITLES}
 
-def create_report(conn,token,terminal_id,student_id,kind):
+def create_report(conn,token,terminal_id,student_id,kind,previous_id=None):
     if _cursor(student_id)==0 or not isinstance(kind,str) or kind not in REPORT_TYPES:
         raise ValueError("Tipo de informe no válido")
+    if kind in PREVIOUS_REQUIRED:
+        if previous_id is None or _cursor(previous_id)==0:
+            raise Conflict("Seleccione un informe previo revisado")
+    elif previous_id is not None:
+        raise ValueError("Informe previo no aplicable")
     with conn.transaction():
         user,role=authorize(conn,token,terminal_id)
         if role!="orientador":
@@ -159,9 +164,22 @@ def create_report(conn,token,terminal_id,student_id,kind):
             WHERE estado='activo' FOR SHARE""").fetchone()
         if not course:
             raise Conflict("No existe un curso activo")
-        if not conn.execute("""SELECT 1 FROM orienta.matriculas WHERE alumno_id=%s
-            AND curso_id=%s FOR SHARE""",(student_id,course[0])).fetchone():
+        enrolment=conn.execute("""SELECT g.ensenanza FROM orienta.matriculas m
+            JOIN orienta.grupos g ON g.id=m.grupo_id AND g.curso_id=m.curso_id
+            WHERE m.alumno_id=%s AND m.curso_id=%s FOR SHARE OF m""",(student_id,course[0])).fetchone()
+        if not enrolment:
             raise Conflict("No existe matrícula en el curso activo")
+        if kind in AUX_TEMPLATES and enrolment[0] not in ("ESO","BACH"):
+            raise Conflict("Guía auxiliar limitada a ESO y Bachillerato en esta DEMO")
+        if kind in PREVIOUS_REQUIRED:
+            source=conn.execute("""SELECT i.id FROM orienta.informes i
+                JOIN orienta.cursos_academicos c ON c.id=i.curso_id
+                WHERE i.id=%s AND i.alumno_id=%s AND i.estado='revisado'
+                AND i.titulo=ANY(%s) AND c.inicio<=(SELECT inicio FROM orienta.cursos_academicos WHERE id=%s)
+                AND i.modificado<=now()""",(previous_id,student_id,[TITLES[k] for k in PREVIOUS_TYPES],course[0])).fetchone()
+            if not source:
+                raise Conflict("Informe previo no compatible")
+        conn.execute("SELECT set_config('orienta.previous_id',%s,true)",(str(previous_id) if previous_id is not None else "",))
         conn.execute("SELECT set_config('orienta.editor_id',%s,true),set_config('orienta.terminal_id',%s,true)",(str(user),str(terminal_id)))
         row=conn.execute("""INSERT INTO orienta.informes(alumno_id,curso_id,autor_id,titulo)
             VALUES (%s,%s,%s,%s) RETURNING id,revision""",(student_id,course[0],user,REPORT_TYPES[kind])).fetchone()
