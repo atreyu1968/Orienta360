@@ -7,10 +7,10 @@ from windows_bootstrap import initialize, dpapi
 from smoke_windows import smoke
 
 def main():
-    if os.name!="nt" or len(sys.argv)!=2:
+    if os.name!="nt" or len(sys.argv)<2:
         return 2
     command=sys.argv[1]
-    if command not in ("self-test","initialize","smoke","admin","backup"):
+    if command not in ("self-test","initialize","smoke","admin","backup","prepare-lan") or len(sys.argv)!=(4 if command=="prepare-lan" else 2):
         return 2
     try:
         if command=="admin":
@@ -32,6 +32,9 @@ def main():
             root=Path(os.environ["ProgramData"])/"Orienta360-Server-DEMO"
             if command=="initialize":
                 initialize(root)
+            elif command=="prepare-lan":
+                from lan_prepare import prepare_lan
+                prepare_lan(root,sys.argv[2],sys.argv[3])
             elif command=="backup":
                 from backup_windows import create_backup
                 create_backup(root)
