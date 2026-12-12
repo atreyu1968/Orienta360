@@ -99,6 +99,18 @@ class NetworkTests(unittest.TestCase):
                 with self.assertRaises(RevisionConflict):
                     b.save_report(report,1,{"demo":"B"})
                 self.assertEqual(b.read_report(report)["contenido"],{"demo":"A"})
+                self.assertEqual([x["revision"] for x in b.report_history(created["id"])["items"]],[1,2])
+                with self.assertRaises(RevisionConflict):
+                    a.restore_revision(created["id"],1,3)
+                restored=a.restore_revision(created["id"],1,2)
+                self.assertEqual(restored,{"revision":3,"origen":1})
+                versions=b.report_history(created["id"])["items"]
+                self.assertEqual([x["contenido"] for x in versions],[{},{"demo":"C"},{}])
+                self.assertEqual(versions[-1]["editor"],"demo0")
+                db.execute("UPDATE orienta.acceso_expediente SET editar=false WHERE alumno_id=%s AND usuario_id=%s",(student,ids[1]))
+                with self.assertRaises(PermissionError):
+                    b.restore_revision(created["id"],2,3)
+                db.execute("UPDATE orienta.acceso_expediente SET editar=true WHERE alumno_id=%s AND usuario_id=%s",(student,ids[1]))
                 old=b.token
                 b.token=a.token
                 with self.assertRaises(PermissionError):
