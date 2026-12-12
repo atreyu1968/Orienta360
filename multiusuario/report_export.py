@@ -39,15 +39,21 @@ def sections(report):
 def preview(report):
     return "DEMOSTRACIÓN · NO OFICIAL · DATOS FICTICIOS\n\n"+report["titulo"]+"\n\n"+"\n\n".join(f"{key}\n{value}" for key,value in sections(report))
 
+def document_bytes(report,fmt):
+    if fmt not in FORMATS:
+        raise ValueError("Formato no permitido")
+    data=render_document(report["titulo"],sections(report),fmt)
+    if not data or len(data)>16*1024*1024:
+        raise ValueError("Documento fuera de tamaño permitido")
+    return data
+
 def export_file(report,fmt,destination):
     if fmt not in FORMATS:
         raise ValueError("Formato no permitido")
     path=Path(destination)
     if path.suffix.lower()!="."+fmt:
         raise ValueError("Extensión no compatible")
-    data=render_document(report["titulo"],sections(report),fmt)
-    if not data or len(data)>16*1024*1024:
-        raise ValueError("Documento fuera de tamaño permitido")
+    data=document_bytes(report,fmt)
     # Generar en memoria y abrir en modo exclusivo: nunca sobrescribir.
     with path.open("xb") as stream:
         stream.write(data)
