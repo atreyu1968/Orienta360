@@ -54,6 +54,8 @@ class Client:
         return self.request("/v1/informe/recuperar",{"id":report_id,"origen":source,"revision":revision})
     def create_report(self,student_id,kind,previous_id=None):
         return self.request("/v1/informe/crear",{"id":student_id,"tipo":kind,"previo":previous_id})
+    def authorize_export(self,report_id,revision,fmt):
+        return self.request("/v1/informe/exportar",{"id":report_id,"revision":revision,"formato":fmt})
     def read_report(self,report_id):
         return self.request("/v1/informe/leer",{"id":report_id})
     def save_report(self,report_id,revision,content):
