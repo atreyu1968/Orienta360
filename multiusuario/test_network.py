@@ -46,7 +46,9 @@ class NetworkTests(unittest.TestCase):
             student=db.execute("INSERT INTO orienta.alumnado(nombre,apellidos) VALUES ('FICTICIO','PRUEBA') RETURNING id").fetchone()[0]
             other=db.execute("INSERT INTO orienta.alumnado(nombre,apellidos) VALUES ('FICTICIO 2','PRUEBA') RETURNING id").fetchone()[0]
             db.execute("INSERT INTO orienta.acceso_expediente VALUES (%s,%s,false)",(ids[0],other))
-            year=db.execute("INSERT INTO orienta.cursos_academicos(inicio) VALUES (2026) RETURNING id").fetchone()[0]
+            year=db.execute("INSERT INTO orienta.cursos_academicos(inicio,estado) VALUES (2026,'activo') RETURNING id").fetchone()[0]
+            group=db.execute("INSERT INTO orienta.grupos(curso_id,ensenanza,nivel,codigo) VALUES (%s,'ESO','1','A') RETURNING id",(year,)).fetchone()[0]
+            db.execute("INSERT INTO orienta.matriculas(alumno_id,curso_id,grupo_id) VALUES (%s,%s,%s)",(student,year,group))
             report=db.execute("INSERT INTO orienta.informes(alumno_id,curso_id,autor_id,titulo) VALUES (%s,%s,%s,'DEMO') RETURNING id",(student,year,ids[0])).fetchone()[0]
             for uid in ids[:2]:
                 db.execute("INSERT INTO orienta.acceso_expediente VALUES (%s,%s,true)",(uid,student))
@@ -76,6 +78,16 @@ class NetworkTests(unittest.TestCase):
                 self.assertEqual(b.list_reports(student)["items"][0]["id"],report)
                 self.assertTrue(b.list_reports(student)["items"][0]["editar"])
                 self.assertEqual(a.list_reports(other)["items"],[])
+                with self.assertRaises(PermissionError):
+                    a.create_report(other,"seguimiento")
+                with self.assertRaises(PermissionError):
+                    b.create_report(other,"seguimiento")
+                created=a.create_report(student,"seguimiento")
+                self.assertEqual(created["revision"],1)
+                self.assertEqual(b.read_report(created["id"])["titulo"],"DEMO · Seguimiento")
+                self.assertEqual(b.save_report(created["id"],1,{"demo":"C"})["revision"],2)
+                with self.assertRaises(RevisionConflict):
+                    a.save_report(created["id"],1,{"demo":"B"})
                 with self.assertRaises(PermissionError):
                     b.list_reports(other)
                 db.execute("DELETE FROM orienta.acceso_expediente WHERE usuario_id=%s AND alumno_id=%s",(ids[0],other))
