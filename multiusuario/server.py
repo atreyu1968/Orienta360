@@ -94,8 +94,8 @@ class Handler(BaseHTTPRequestHandler):
                     elif self.path=="/v1/informe/crear":
                         result=create_report(conn,token,terminal,data["id"],data["tipo"])
                     elif self.path=="/v1/informe/leer":
-                        row=read_report(conn,token,terminal,int(data["id"]))
-                        result=dict(zip(("id","titulo","contenido","revision","estado"),row))
+                        row=read_report(conn,token,terminal,int(data["id"]),include_context=True)
+                        result=dict(zip(("id","titulo","contenido","revision","estado","contexto"),row))
                     elif self.path=="/v1/informe/guardar":
                         content=data["contenido"]
                         # Validación del contenido según el modelo persistido, en operations.
