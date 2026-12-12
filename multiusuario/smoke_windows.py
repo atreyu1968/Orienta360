@@ -6,6 +6,7 @@ import psycopg
 from client import Client
 from operations import token_hash
 from windows_bootstrap import dpapi
+from network_policy import load_policy
 
 def smoke(root):
     root=Path(root)
@@ -13,7 +14,7 @@ def smoke(root):
     users=json.loads(dpapi((config/"users.dpapi").read_bytes(),True))
     dsn=dpapi((config/"service.dpapi").read_bytes(),True).decode()
     def client():
-        return Client("https://127.0.0.1:8443",str(config/"ca.pem"),
+        return Client(load_policy(root/"Runtime"/"network.json").url,str(config/"ca.pem"),
                       str(config/"local-terminal.pem"),str(config/"local-terminal.key"))
     a,b=client(),client()
     try:
