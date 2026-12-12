@@ -75,6 +75,7 @@ def update_report(conn, token, terminal_id, report_id, expected_revision, conten
             raise PermissionError("Acceso denegado")
         if permitted[1]=="cerrado":
             raise Conflict("El curso académico está cerrado; el informe es de solo lectura")
+        conn.execute("SELECT set_config('orienta.editor_id',%s,true),set_config('orienta.terminal_id',%s,true)",(str(user),str(terminal_id)))
         row = conn.execute("""UPDATE orienta.informes
             SET contenido=%s,revision=revision+1,modificado=now()
             WHERE id=%s AND revision=%s AND estado='borrador'
@@ -155,8 +156,29 @@ def create_report(conn,token,terminal_id,student_id,kind):
         if not conn.execute("""SELECT 1 FROM orienta.matriculas WHERE alumno_id=%s
             AND curso_id=%s FOR SHARE""",(student_id,course[0])).fetchone():
             raise Conflict("No existe matrícula en el curso activo")
+        conn.execute("SELECT set_config('orienta.editor_id',%s,true),set_config('orienta.terminal_id',%s,true)",(str(user),str(terminal_id)))
         row=conn.execute("""INSERT INTO orienta.informes(alumno_id,curso_id,autor_id,titulo)
             VALUES (%s,%s,%s,%s) RETURNING id,revision""",(student_id,course[0],user,REPORT_TYPES[kind])).fetchone()
         conn.execute("""INSERT INTO orienta.auditoria(usuario_id,terminal_id,accion,informe_id,alumno_id)
             VALUES (%s,%s,'CREACION_INFORME',%s,%s)""",(user,terminal_id,row[0],student_id))
         return {"id":row[0],"revision":row[1]}
+
+def report_history(conn,token,terminal_id,report_id,after=0):
+    after=_cursor(after)
+    if _cursor(report_id)==0:
+        raise ValueError("Informe no válido")
+    with conn.transaction():
+        user,role=authorize(conn,token,terminal_id)
+        if role!="orientador" or not conn.execute("""SELECT 1 FROM orienta.informes i
+            JOIN orienta.acceso_expediente a ON a.alumno_id=i.alumno_id
+            WHERE i.id=%s AND a.usuario_id=%s FOR SHARE OF a""",(report_id,user)).fetchone():
+            raise PermissionError("Acceso denegado")
+        rows=conn.execute("""SELECT v.revision,v.titulo,v.contenido,v.estado,v.fecha,u.login,v.origen
+            FROM orienta.informe_versiones v LEFT JOIN orienta.usuarios u ON u.id=v.editor_id
+            WHERE v.informe_id=%s AND v.revision>%s ORDER BY v.revision LIMIT %s""",
+            (report_id,after,PAGE_SIZE+1)).fetchall()
+        conn.execute("""INSERT INTO orienta.auditoria(usuario_id,terminal_id,informe_id,accion)
+            VALUES (%s,%s,%s,'CONSULTA_HISTORIAL')""",(user,terminal_id,report_id))
+        return {"items":[dict(zip(("revision","titulo","contenido","estado","fecha","editor","origen"),
+            (*row[:4],row[4].isoformat(),*row[5:]))) for row in rows[:PAGE_SIZE]],
+            "next":rows[PAGE_SIZE-1][0] if len(rows)>PAGE_SIZE else None}
