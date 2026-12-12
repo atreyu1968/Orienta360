@@ -4,7 +4,7 @@ import uuid
 import unittest
 from pathlib import Path
 import psycopg
-from operations import start_session, read_report, update_report, end_session, Conflict
+from operations import start_session, read_report, update_report, end_session, Conflict, report_history
 
 @unittest.skipUnless(os.environ.get("ORIENTA_TEST_DSN"), "Sin PostgreSQL de prueba")
 class ConcurrentTests(unittest.TestCase):
@@ -30,6 +30,11 @@ class ConcurrentTests(unittest.TestCase):
             with self.assertRaises(Conflict):
                 update_report(b,tb,terminals[1],report,1,{"demo":"B"})
             self.assertEqual(read_report(b,tb,terminals[1],report)[2],{"demo":"A"})
+            history=report_history(b,tb,terminals[1],report)["items"]
+            self.assertEqual([x["revision"] for x in history],[1,2])
+            self.assertEqual(history[0]["contenido"],{})
+            self.assertEqual(history[1]["contenido"],{"demo":"A"})
+            self.assertEqual(history[1]["editor"],"demo0")
             a.execute("UPDATE orienta.cursos_academicos SET estado='cerrado' WHERE id=%s",(year,))
             with self.assertRaises(Conflict):
                 update_report(b,tb,terminals[1],report,2,{"demo":"C"})
@@ -44,3 +49,5 @@ class ConcurrentTests(unittest.TestCase):
             a.execute("UPDATE orienta.terminales SET autorizado=false WHERE id=%s",(terminals[1],))
             with self.assertRaises(PermissionError):
                 read_report(b,tb,terminals[1],report)
+            with self.assertRaises(PermissionError):
+                report_history(b,tb,terminals[1],report)
